@@ -186,15 +186,15 @@
       const y = yearOf(m.date);
       if (y < startYear || y > endYear) return;
       const x = pl + (y - startYear) * bw + bw / 2;
-      const col = m.impact === "high" ? "var(--burgundy)" : m.impact === "medium" ? "var(--green)" : "var(--ink-3)";
+      const col = m.impact === "high" ? "var(--navy)" : m.impact === "medium" ? "var(--neutral)" : "var(--line)";
       const tip = `<b>${esc(fmtDate(m.date))}</b><br>${esc(m.title)}`;
       svg += `<path d="M${x} ${pt - 22} l5 6 l-5 6 l-5 -6 z" fill="${col}" style="cursor:pointer" data-tip="${esc(tip)}" data-ms="${esc(m.date)}"/>`;
     });
     svg += `</svg>`;
 
     const legend = series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("") +
-      `<span><i style="background:var(--burgundy);transform:rotate(45deg) scale(.8)"></i>Kluczowa reforma</span>` +
-      `<span><i style="background:var(--green);transform:rotate(45deg) scale(.8)"></i>Istotna zmiana</span>`;
+      `<span><i style="background:var(--navy);transform:rotate(45deg) scale(.8)"></i>Kluczowa reforma</span>` +
+      `<span><i style="background:var(--neutral);transform:rotate(45deg) scale(.8)"></i>Istotna zmiana</span>`;
     return `<div class="chart">${svg}</div><div class="legend">${legend}</div>`;
   }
 
@@ -206,62 +206,111 @@
   };
   const sortedMilestones = (law) => [...law.milestones].sort((a, b) => a.date.localeCompare(b.date));
 
+  // kolory kategorii (spokojne, bez znaczenia semantycznego)
+  const CAT_COLORS = ["#26364d", "#527c70", "#8f9bab", "#3a4a62", "#c3cbd4", "#6f8a99"];
+  const catColor = (i) => CAT_COLORS[i % CAT_COLORS.length];
+  const IMPACT = { high: "kluczowa", medium: "istotna", low: "techniczna" };
+  const trunc = (t, n) => (t && t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : t || "");
+
   function viewOverview() {
     const all = LAWS.flatMap((l) => l.milestones.map((m) => ({ ...m, law: l })));
     const high = all.filter((m) => m.impact === "high").sort((a, b) => b.date.localeCompare(a.date));
     const past = all.filter((m) => m.date <= TODAY).sort((a, b) => b.date.localeCompare(a.date));
     const future = all.filter((m) => m.date > TODAY).sort((a, b) => a.date.localeCompare(b.date));
-    const pastHigh = high.filter((m) => m.date <= TODAY);
+    const lead = high.find((m) => m.date <= TODAY);
     const cats = byCategory();
-    const feedItem = (m, cls) => `<li class="${cls || ""}"><span class="d">${fmtD(m.date)}</span><div><div class="t"><a href="#/ustawa/${m.law.id}">${esc(m.title)}</a></div><div class="m">${esc(m.law.short)} · <span class="impact ${m.impact}" style="margin:0">${{ high: "kluczowa", medium: "istotna", low: "techniczna" }[m.impact]}</span></div></div></li>`;
+    const catNames = [...cats.keys()];
+    const filterBtns = (id) => `<div class="filters" id="${id}" role="group" aria-label="Filtr obszaru"><button type="button" class="on" data-cat="">Wszystkie</button>${catNames.map((c) => `<button type="button" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
 
     app.innerHTML = `
-      <div class="page-head">
-        <div>
-          <div class="eyebrow">Przegląd</div>
-          <h1>Prawo finansowe <span class="dim">w liczbach</span></h1>
-          <p>${LAWS.length} ustaw w ${cats.size} obszarach – od pierwotnego brzmienia, przez kolejne nowelizacje, do stanu obecnego. Nowelizacje: API Sejmu (ELI); opis zmian: opracowanie redakcyjne.</p>
-        </div>
-        <div class="btns"><a class="btn" href="#/ustawy">Wszystkie ustawy</a><a class="btn" href="#/slownik">Słownik i przepisy</a></div>
-      </div>
+      <div class="page-head"><div>
+        <div class="eyebrow">Przegląd</div>
+        <h1>Ewolucja polskiego prawa finansowego</h1>
+        <p>${LAWS.length} ustaw w ${cats.size} obszarach – od pierwotnego brzmienia, przez kolejne nowelizacje, do stanu obecnego. Liczby nowelizacji pochodzą z API Sejmu (ELI), opisy zmian to opracowanie redakcyjne.</p>
+      </div></div>
+
       <div class="kpis">
-        <div class="kpi"><span>Monitorowane ustawy</span><b>${LAWS.length}<small>w ${cats.size} obszarach</small></b><em>${[...cats.keys()].join(" · ")}</em></div>
+        <div class="kpi"><span>Monitorowane ustawy</span><b>${LAWS.length}</b><em>${cats.size} obszary: finanse publiczne, podatki, rynek finansowy i kapitałowy</em></div>
         <div class="kpi"><span>Akty zmieniające łącznie</span><b id="kpi-amend">…</b><em id="kpi-amend-sub">z ustawami-poprzedniczkami</em></div>
         <div class="kpi"><span>Nowelizacje w ${THIS_YEAR} r.</span><b id="kpi-year">…</b><em id="kpi-year-sub">&nbsp;</em></div>
-        <div class="kpi neg"><span>Kluczowe reformy</span><b>${high.length}</b><em>${pastHigh[0] ? `ostatnia: ${esc(pastHigh[0].law.short)} · ${fmtD(pastHigh[0].date)}` : ""}</em></div>
-        <div class="kpi pos"><span>Nadchodzące zmiany</span><b>${future.length}</b><em>${future[0] ? `najbliższa: ${esc(future[0].law.short)} · ${fmtD(future[0].date)}` : "brak zaplanowanych"}</em></div>
-        <div class="kpi"><span>Projekty finansowe w Sejmie</span><b id="kpi-procs">…</b><em id="kpi-procs-sub">w toku, ${TERM}. kadencja</em></div>
+        <div class="kpi"><span>Projekty finansowe w toku w Sejmie</span><b id="kpi-procs">…</b><em id="kpi-procs-sub">${TERM}. kadencja</em></div>
       </div>
 
-      <div class="grid-3">
-        <div class="card">
-          <h2>Ostatnie zmiany <span class="aside">wg daty wejścia w życie</span></h2>
-          <ul class="feed">${past.slice(0, 7).map((m) => feedItem(m)).join("")}</ul>
+      <div class="feature">
+        ${lead ? `<article class="lead-item">
+          <div class="eyebrow">Ostatnia kluczowa reforma</div>
+          <h2><a href="#/ustawa/${lead.law.id}" style="color:inherit;text-decoration:none">${esc(lead.title)}</a></h2>
+          <div class="meta"><span class="tag">${esc(lead.law.name)}</span><span>w życie od ${fmtD(lead.date)}</span><span class="status ok">obowiązuje</span></div>
+          <div class="diff"><div class="before"><span class="lbl">Było</span>${esc(lead.before)}</div><div class="after"><span class="lbl">Jest</span>${esc(lead.after)}</div></div>
+          <p style="margin:14px 0 0"><a href="#/ustawa/${lead.law.id}">Pełna historia zmian: ${esc(lead.law.name)} →</a></p>
+          <div class="sub-h">Wcześniejsze kluczowe reformy</div>
+          <ul class="feed">${high.filter((m) => m.date <= TODAY && m !== lead).slice(0, 3).map((m) => `<li><span class="d">${fmtD(m.date)}</span><div><div class="t"><a href="#/ustawa/${m.law.id}">${esc(m.title)}</a></div><div class="m"><span>${esc(m.law.name)}</span></div></div></li>`).join("")}</ul>
+        </article>` : "<div></div>"}
+        <aside class="next">
+          <div class="panel-h"><h2>Co nadchodzi</h2><span class="aside"><a href="#/sejm">Prace w Sejmie →</a></span></div>
+          ${future.map((m) => `<div class="next-item"><div class="when">${fmtD(m.date)} · <span class="status pending">zaplanowane</span></div><div class="what"><a href="#/ustawa/${m.law.id}">${esc(m.title)}</a></div><div class="why">${esc(m.law.name)} – ${esc(trunc(m.after, 150))}</div></div>`).join("") || `<p class="muted">Brak zaplanowanych zmian w opracowaniu.</p>`}
+          <div class="sub-h">Ostatnia aktywność w Sejmie</div>
+          <div id="up-procs"><p class="muted small">Ładowanie z API Sejmu…</p></div>
+        </aside>
+      </div>
+
+      <section class="card">
+        <div class="panel-h"><h2>Aktywność legislacyjna</h2>${filterBtns("act-filter")}</div>
+        <div class="chart-wrap">
+          <div><div id="activity" class="chart"><div class="skeleton"></div></div><div class="legend" id="activity-legend"></div></div>
+          <div class="chart-side" id="activity-side"></div>
         </div>
-        <div class="card">
-          <h2>Nadchodzące zmiany <span class="aside"><a href="#/sejm">prace w Sejmie →</a></span></h2>
-          <ul class="feed">${future.map((m) => feedItem(m, "future")).join("") || `<li><span class="d">–</span><div class="t muted">Brak zaplanowanych zmian w opracowaniu.</div></li>`}</ul>
-          <div class="cat-h" style="margin-top:12px">Projekty w toku – ostatnia aktywność</div>
-          <ul class="feed" id="up-procs"><li><span class="d">…</span><div class="t muted">Ładowanie z API Sejmu…</div></li></ul>
-        </div>
-        <div class="card">
-          <h2>Obszary <span class="aside">akty zmieniające</span></h2>
+      </section>
+
+      <div class="grid-main">
+        <section class="card">
+          <div class="panel-h"><h2>Ostatnie zmiany w prawie</h2><span class="aside">według daty wejścia w życie</span></div>
+          <ul class="feed">${past.slice(0, 8).map((m) => `<li><span class="d">${fmtD(m.date)}</span><div><div class="t"><a href="#/ustawa/${m.law.id}">${esc(m.title)}</a></div><div class="x">${esc(trunc(m.after, 170))}</div><div class="m"><span>${esc(m.law.short)}</span><span class="impact ${m.impact}">${IMPACT[m.impact]}</span></div></div></li>`).join("")}</ul>
+        </section>
+        <section class="card">
+          <div class="panel-h"><h2>Obszary</h2><span class="aside">akty zmieniające łącznie</span></div>
           <ul class="bars" id="cat-bars">${[...cats].map(([c, ls]) => `<li><span class="lbl">${esc(c)}<span class="sub">${ls.length} ${ls.length === 1 ? "ustawa" : ls.length < 5 ? "ustawy" : "ustaw"}</span></span><span class="track"><span class="fill" style="width:0"></span></span><span class="v">…</span></li>`).join("")}</ul>
-          <div class="cat-h" style="margin-top:14px">Najczęściej zmieniane</div>
+          <div class="sub-h">Najczęściej zmieniane ustawy</div>
           <ul class="bars alt" id="top-laws"><li><span class="lbl muted">…</span><span></span><span></span></li></ul>
-        </div>
+        </section>
       </div>
 
-      <div class="card">
-        <h2>Mapa intensywności zmian <span class="aside">akty zmieniające rocznie, łącznie z ustawami-poprzedniczkami</span></h2>
+      <section class="card">
+        <div class="panel-h"><h2>Intensywność zmian według ustaw</h2><span class="aside">akty zmieniające rocznie, łącznie z ustawami-poprzedniczkami</span></div>
         <div id="heat"><div class="skeleton"></div></div>
-      </div>
-      <div class="card">
-        <h2>Kluczowe reformy – oś czasu <span class="aside">${high.length} reform · „było” → „jest”</span></h2>
-        <ol class="timeline">${high.map((m) => tlItem(m, true)).join("")}</ol>
-      </div>`;
+      </section>
+
+      <section class="card">
+        <div class="panel-h"><h2>Kluczowe reformy</h2>${filterBtns("tl-filter")}</div>
+        <ol class="timeline" id="tl"></ol>
+      </section>`;
+
+    const tl = document.getElementById("tl");
+    let tlAll = false, tlCat = "";
+    const drawTl = (cat) => {
+      if (cat !== undefined) tlCat = cat;
+      const list = high.filter((m) => !tlCat || m.law.category === tlCat);
+      const shown = tlAll ? list : list.slice(0, 8);
+      tl.innerHTML = (shown.map((m) => tlItem(m, true)).join("") || `<li class="muted">Brak kluczowych reform w tym obszarze.</li>`) +
+        (list.length > 8 ? `<li style="padding:14px 0 0"><button type="button" class="btn" id="tl-more">${tlAll ? "Pokaż 8 najnowszych" : `Pokaż wszystkie (${list.length})`}</button></li>` : "");
+      const more = document.getElementById("tl-more");
+      if (more) more.addEventListener("click", () => { tlAll = !tlAll; drawTl(); });
+    };
+    bindFilter("tl-filter", drawTl);
+    drawTl("");
     renderHeatmap();
     renderOverviewProcs();
+  }
+
+  function bindFilter(id, fn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      el.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+      fn(b.dataset.cat);
+    });
   }
 
   async function renderOverviewProcs() {
@@ -270,7 +319,7 @@
     try { procs = await getJSON(`/sejm/term${TERM}/processes?limit=5000`); } catch (_) { procs = null; }
     if (!document.body.contains(list)) return;
     if (!Array.isArray(procs)) {
-      list.innerHTML = `<li><span class="d">–</span><div class="t muted">Brak połączenia z API Sejmu.</div></li>`;
+      list.innerHTML = `<p class="muted small">Brak połączenia z API Sejmu.</p>`;
       document.getElementById("kpi-procs").textContent = "–";
       return;
     }
@@ -278,8 +327,8 @@
     const fin = procs.map((p) => ({ ...p, cat: cats.find((c) => c.re.test(p.title || "")) })).filter((p) => p.cat);
     const open = fin.filter((p) => p.passed !== true).sort((a, b) => String(b.changeDate || b.processStartDate).localeCompare(String(a.changeDate || a.processStartDate)));
     document.getElementById("kpi-procs").textContent = open.length.toLocaleString("pl-PL");
-    document.getElementById("kpi-procs-sub").textContent = `w toku · ${fin.length} finansowych w ${TERM}. kadencji`;
-    list.innerHTML = open.slice(0, 5).map((p) => `<li><span class="d">${fmtD(p.changeDate || p.processStartDate)}</span><div><div class="t"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc((p.title || "").length > 120 ? p.title.slice(0, 118) + "…" : p.title)}</a></div><div class="m">${esc(p.cat.name)} · druk nr ${esc(p.number)}</div></div></li>`).join("") || `<li><span class="d">–</span><div class="t muted">Brak projektów w toku.</div></li>`;
+    document.getElementById("kpi-procs-sub").textContent = `z ${fin.length} projektów finansowych w ${TERM}. kadencji`;
+    list.innerHTML = open.slice(0, 2).map((p) => `<div class="next-item"><div class="when" style="color:var(--ink-3);font-weight:500">${fmtD(p.changeDate || p.processStartDate)} · druk nr ${esc(p.number)}</div><div class="what"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(trunc(p.title, 130))}</a></div><div class="why"><span class="status pending">w toku</span> · ${esc(p.cat.name)}</div></div>`).join("") || `<p class="muted small">Brak projektów w toku.</p>`;
   }
 
   async function renderHeatmap() {
@@ -289,7 +338,9 @@
     const okAny = histories.some((h) => h.some((a) => a.ok));
     if (!okAny) {
       el.innerHTML = offlineNote();
+      document.getElementById("activity").innerHTML = offlineNote();
       document.getElementById("kpi-amend").textContent = "–";
+      document.getElementById("kpi-year").textContent = "–";
       return;
     }
     let min = THIS_YEAR, total = 0;
@@ -300,7 +351,9 @@
     });
     LAWS.forEach((l) => l.lineage.concat([l.current]).forEach((a) => (min = Math.min(min, +a.eli.split("/")[1]))));
     document.getElementById("kpi-amend").textContent = total.toLocaleString("pl-PL");
+    document.getElementById("kpi-amend-sub").textContent = `od ${min} r., z ustawami-poprzedniczkami`;
     renderOverviewBars(rows, min);
+    renderActivity(rows, min);
     const max = Math.max(1, ...rows.flatMap((r) => Object.values(r)));
     const years = [];
     for (let y = min; y <= THIS_YEAR; y++) years.push(y);
@@ -315,9 +368,60 @@
       });
       html += `</tr>`;
     });
-    html += `</tbody></table></div><div class="scale">mniej <i style="background:var(--line-2)"></i>${[0.15, 0.4, 0.7, 1].map((f) => `<i style="background:${shade(Math.ceil(f * max))}"></i>`).join("")} więcej (max ${max} w roku)</div>`;
+    html += `</tbody></table></div><div class="scale">mniej <i style="background:var(--line-2)"></i>${[0.15, 0.4, 0.7, 1].map((f) => `<i style="background:${shade(Math.ceil(f * max))}"></i>`).join("")} więcej (maks. ${max} w roku)</div>`;
     el.innerHTML = html;
     bindTips(el);
+  }
+
+  /** Aktywność legislacyjna: akty zmieniające rocznie, w podziale na obszary (z filtrem). */
+  function renderActivity(rows, min) {
+    const box = document.getElementById("activity");
+    if (!box) return;
+    const cats = [...byCategory()];
+    const years = [];
+    for (let y = min; y <= THIS_YEAR; y++) years.push(y);
+    const series = cats.map(([c, ls], i) => ({ name: c, color: catColor(i), counts: years.map((y) => ls.reduce((a, l) => a + (rows[LAWS.indexOf(l)][y] || 0), 0)) }));
+    const draw = (cat) => {
+      const ss = cat ? series.filter((x) => x.name === cat).map((x) => ({ ...x, color: "var(--navy-2)" })) : series;
+      const totals = years.map((_, i) => ss.reduce((a, x) => a + x.counts[i], 0));
+      const max = Math.max(4, ...totals);
+      const W = 1000, H = 300, pl = 34, pr = 6, pt = 12, pb = 26, iw = W - pl - pr, ih = H - pt - pb, bw = iw / years.length;
+      const yS = (v) => pt + ih - (v / max) * ih;
+      const step = max <= 10 ? 2 : max <= 40 ? 10 : max <= 100 ? 20 : 50;
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Akty zmieniające rocznie"><g class="grid">`;
+      for (let v = 0; v <= max; v += step) svg += `<line x1="${pl}" x2="${W - pr}" y1="${yS(v)}" y2="${yS(v)}"/>`;
+      svg += `</g><g class="axis">`;
+      for (let v = 0; v <= max; v += step) svg += `<text x="${pl - 6}" y="${yS(v) + 4}" text-anchor="end">${v}</text>`;
+      years.forEach((y, i) => { if (y % 5 === 0) svg += `<text x="${pl + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle">${y}</text>`; });
+      svg += `</g>`;
+      years.forEach((y, i) => {
+        let acc = 0;
+        ss.forEach((x) => {
+          const c = x.counts[i];
+          if (!c) return;
+          const y0 = yS(acc), y1 = yS(acc + c);
+          acc += c;
+          svg += `<rect class="bar" x="${pl + i * bw + 1.5}" y="${y1}" width="${Math.max(bw - 3, 1)}" height="${y0 - y1}" fill="${x.color}" data-tip="<b>${y}</b><br>${esc(x.name)}: ${c}<br>Razem w roku: ${totals[i]}"/>`;
+        });
+      });
+      svg += `</svg>`;
+      box.innerHTML = svg;
+      bindTips(box);
+      document.getElementById("activity-legend").innerHTML = ss.map((x) => `<span><i style="background:${x.color}"></i>${esc(x.name)}</span>`).join("");
+      // statystyki
+      const sum = totals.reduce((a, b) => a + b, 0);
+      const peakI = totals.indexOf(Math.max(...totals));
+      const last10 = totals.slice(-10).reduce((a, b) => a + b, 0), prev10 = totals.slice(-20, -10).reduce((a, b) => a + b, 0);
+      const chg = prev10 ? Math.round(((last10 - prev10) / prev10) * 100) : null;
+      document.getElementById("activity-side").innerHTML = `<dl>
+        <div><dt>Akty zmieniające${cat ? ` – ${esc(cat)}` : ""}</dt><dd>${sum.toLocaleString("pl-PL")}</dd></div>
+        <div><dt>Rok z największą liczbą zmian</dt><dd>${years[peakI]}<small>${totals[peakI]} aktów</small></dd></div>
+        <div><dt>Średnio rocznie (ostatnie 10 lat)</dt><dd>${(last10 / 10).toLocaleString("pl-PL", { maximumFractionDigits: 1 })}</dd></div>
+        ${chg !== null ? `<div><dt>Ostatnie 10 lat vs poprzednie 10</dt><dd style="color:${chg >= 0 ? "var(--navy)" : "var(--ink-3)"}">${chg > 0 ? "+" : ""}${chg}%</dd></div>` : ""}
+      </dl>`;
+    };
+    bindFilter("act-filter", draw);
+    draw("");
   }
 
   function renderOverviewBars(rows, min) {
@@ -327,7 +431,7 @@
     const ky = document.getElementById("kpi-year");
     if (ky) {
       ky.textContent = yr;
-      document.getElementById("kpi-year-sub").textContent = `${THIS_YEAR - 1} r.: ${prev} · od ${min} r.`;
+      document.getElementById("kpi-year-sub").textContent = `w ${THIS_YEAR - 1} r.: ${prev}`;
     }
     const catTotals = [...byCategory()].map(([c, ls]) => [c, ls.reduce((a, l) => a + sum(rows[LAWS.indexOf(l)]), 0)]);
     const cmax = Math.max(1, ...catTotals.map(([, v]) => v));
@@ -339,7 +443,7 @@
     const top = LAWS.map((l, i) => [l, sum(rows[i])]).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const tmax = Math.max(1, top[0] ? top[0][1] : 1);
     const tl = document.getElementById("top-laws");
-    if (tl) tl.innerHTML = top.map(([l, v]) => `<li><span class="lbl"><a href="#/ustawa/${l.id}">${esc(l.short)}</a></span><span class="track"><span class="fill" style="width:${(v / tmax) * 100}%"></span></span><span class="v">${v}</span></li>`).join("");
+    if (tl) tl.innerHTML = top.map(([l, v]) => `<li><span class="lbl"><a href="#/ustawa/${l.id}">${esc(l.name)}</a></span><span class="track"><span class="fill" style="width:${(v / tmax) * 100}%"></span></span><span class="v">${v}</span></li>`).join("");
   }
 
   function offlineNote() {
@@ -348,7 +452,7 @@
 
   function tlItem(m, withLaw) {
     return `<li class="tl-item ${m.impact}" id="ms-${esc(m.date)}">
-      <div class="tl-date">${fmtD(m.date)}${withLaw ? `<a href="#/ustawa/${m.law.id}">${esc(m.law.short)}</a>` : ""}<span class="impact ${m.impact}">${{ high: "kluczowa", medium: "istotna", low: "techniczna" }[m.impact]}</span></div>
+      <div class="tl-date">${fmtD(m.date)}${withLaw ? `<a href="#/ustawa/${m.law.id}">${esc(m.law.short)}</a>` : ""}<span class="impact ${m.impact}">${IMPACT[m.impact]}</span></div>
       <div class="tl-title">${esc(m.title)}</div>
       <div class="diff">
         <div class="before"><span class="lbl">Było</span>${esc(m.before)}</div>
@@ -359,40 +463,78 @@
   }
 
   function lawList(activeId) {
-    let html = `<aside class="law-list" aria-label="Lista ustaw">`;
+    let html = `<nav class="law-list" aria-label="Lista ustaw">`;
     for (const [cat, laws] of byCategory()) {
       html += `<h4>${esc(cat)}</h4>` + laws.map((l) => `<a href="#/ustawa/${l.id}" class="${l.id === activeId ? "active" : ""}">${esc(l.name)}</a>`).join("");
     }
-    return html + `</aside>`;
+    return html + `</nav>`;
   }
+
+  /** Kotwice wewnątrz strony (hash służy do routingu, więc przewijamy skryptem). */
+  function bindGoto(root) {
+    root.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const t = document.getElementById(a.dataset.go);
+      if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+  }
+  const lawStatusClass = (st) => (/uchyl|wygas|utrat/i.test(st || "") ? "off" : /obowiąz|jednolit/i.test(st || "") ? "ok" : "");
 
   function viewLaw(id) {
     const law = LAWS.find((l) => l.id === id) || LAWS[0];
     const ms = sortedMilestones(law);
     const c = law.current;
-    const lineageHtml = [...law.lineage, { ...c, years: `od ${yearOf(c.inForce)}`, cur: true }]
-      .map((a) => `<div class="lin-node ${a.cur ? "current" : ""}"><b>${esc(a.years)}</b>${esc(a.title)}<div class="muted small">${esc(a.ref)}</div></div>`)
-      .join(`<div class="lin-arrow">→</div>`);
+    const lineage = [...law.lineage, { ...c, years: `od ${yearOf(c.inForce)}`, cur: true }];
+    const toc = [["sec-summary", "Co się zmieniło"], ["sec-history", "Historia zmian"], ["sec-text", "Tekst ustawy"], ["sec-original", "Stan pierwotny"], ["sec-activity", "Aktywność legislacyjna"], ["sec-amend", "Akty zmieniające"]];
 
     app.innerHTML = `
-      <div class="laws-layout">
-        ${lawList(law.id)}
-        <div>
-          <div class="card doc-head">
-            <div class="law-head">
-              <div>
-                <div class="eyebrow">Akt prawny · ${esc(law.category)}</div>
-                <h1>${esc(law.name)}</h1>
-                <p class="doc-title">${esc(c.title)}</p>
-              </div>
-              <div class="btns">
-                <a class="btn" href="#/slownik/${law.id}">Słownik i przepisy</a>
-                <a class="btn" id="btn-uniform" href="#" hidden target="_blank" rel="noopener">Tekst jednolity ↗</a>
-                <a class="btn" href="${eliText(c.eli, "pdf")}" target="_blank" rel="noopener">Tekst pierwotny ↗</a>
-                <a class="btn" href="${isapUrl(c.isap)}" target="_blank" rel="noopener">ISAP ↗</a>
-              </div>
-            </div>
-            <dl class="meta-grid">
+      <div class="reader">
+        <article class="doc">
+          <header class="doc-header">
+            <div class="eyebrow">Akt prawny · ${esc(law.category)}</div>
+            <h1>${esc(law.name)}</h1>
+            <p class="doc-title">${esc(c.title)}</p>
+          </header>
+
+          <section class="doc-sec" id="sec-summary">
+            <h2>Co się naprawdę zmieniło <span class="aside">stan pierwotny → obecny</span></h2>
+            <ol class="summary-list">${law.keyChanges.map((k) => `<li>${esc(k)}</li>`).join("")}</ol>
+          </section>
+
+          <section class="doc-sec" id="sec-history">
+            <h2>Historia zmian <span class="aside">${ms.length} kamieni milowych · − było / + jest</span></h2>
+            <ol class="timeline">${ms.map((m) => tlItem(m, false)).join("")}</ol>
+          </section>
+
+          <section class="doc-sec" id="sec-text">
+            <h2>Tekst ustawy <span class="aside" id="text-src"></span></h2>
+            <div id="law-structure"><p class="muted">Ładowanie struktury ustawy…</p></div>
+          </section>
+
+          <section class="doc-sec" id="sec-original">
+            <h2>Punkt wyjścia: stan pierwotny <span class="aside">wejście w życie ${fmtD(c.inForce)}</span></h2>
+            <p>${esc(law.original.lead)}</p>
+            <ul class="points">${law.original.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+          </section>
+
+          <section class="doc-sec" id="sec-activity">
+            <h2>Aktywność legislacyjna <span class="aside">akty zmieniające rocznie · romb = opisana reforma (kliknij)</span></h2>
+            <div id="chart" class="chart"><div class="skeleton"></div></div>
+            <div id="chart-stats" class="kpis compact"></div>
+          </section>
+
+          <section class="doc-sec" id="sec-amend">
+            <h2>Akty zmieniające i teksty jednolite</h2>
+            <div id="amend-list"><p class="muted">Ładowanie z API Sejmu…</p></div>
+          </section>
+
+          <div id="lit-card"></div>
+        </article>
+
+        <aside class="side" aria-label="Metryka i nawigacja">
+          <div class="side-sec">
+            <div class="side-h">Metryka aktu</div>
+            <dl>
               <div><dt>Publikacja</dt><dd>${esc(c.ref)}</dd></div>
               <div><dt>ELI</dt><dd>${esc(c.eli)}</dd></div>
               <div><dt>Wejście w życie</dt><dd>${fmtD(c.inForce)}</dd></div>
@@ -400,42 +542,65 @@
               <div><dt>Nowelizacje</dt><dd id="law-amend">…</dd></div>
               <div><dt>Ostatni akt zmieniający</dt><dd id="law-last">…</dd></div>
             </dl>
-            ${law.lineage.length ? `<h2>Genealogia regulacji <span class="aside">${law.lineage.length + 1} kolejne ustawy</span></h2><div class="lineage">${lineageHtml}</div>` : ""}
           </div>
-
-          <div class="card">
-            <h2>Wykres zmian <span class="aside">akty zmieniające rocznie · romb = opisana reforma (kliknij)</span></h2>
-            <div id="chart"><div class="skeleton"></div></div>
-            <div id="chart-stats" class="kpis compact"></div>
-          </div>
-
-          <div class="grid-2" style="margin-bottom:16px">
-            <div class="card summary-box">
-              <h2>Co się naprawdę zmieniło <span class="aside">stan pierwotny → obecny</span></h2>
-              <ol>${law.keyChanges.map((k) => `<li>${esc(k)}</li>`).join("")}</ol>
-            </div>
-            <div class="card">
-              <h2>Punkt wyjścia: stan pierwotny <span class="aside">${fmtD(c.inForce)}</span></h2>
-              <p>${esc(law.original.lead)}</p>
-              <ul class="points">${law.original.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+          <div class="side-sec">
+            <div class="side-h">Dokumenty</div>
+            <div class="btns">
+              <a class="btn primary" href="#/slownik/${law.id}">Przepisy i pojęcia</a>
+              <a class="btn" id="btn-uniform" href="#" hidden target="_blank" rel="noopener">Tekst jednolity ↗</a>
+              <a class="btn" href="${eliText(c.eli, "pdf")}" target="_blank" rel="noopener">Tekst pierwotny ↗</a>
+              <a class="btn" href="${isapUrl(c.isap)}" target="_blank" rel="noopener">ISAP ↗</a>
             </div>
           </div>
-
-          <div class="card">
-            <h2>Historia zmian <span class="aside">${ms.length} kamieni milowych · − było / + jest</span></h2>
-            <ol class="timeline">${ms.map((m) => tlItem(m, false)).join("")}</ol>
+          <div class="side-sec collapsible-mobile">
+            <div class="side-h">Na tej stronie</div>
+            <ul class="toc" id="law-toc">${toc.map(([i, t]) => `<li><a href="#" data-go="${i}">${t}</a></li>`).join("")}</ul>
           </div>
-
-          <div id="lit-card"></div>
-
-          <div class="card">
-            <h2>Akty zmieniające i teksty jednolite</h2>
-            <div id="amend-list"><p class="muted">Ładowanie z API Sejmu…</p></div>
+          <div class="side-sec">
+            <div class="side-h">Genealogia regulacji</div>
+            <ol class="lineage-v">${lineage.map((a) => `<li class="${a.cur ? "current" : ""}"><b>${esc(a.years)}</b>${esc(a.title)}<div class="muted small">${esc(a.ref)}</div></li>`).join("")}</ol>
           </div>
-        </div>
+          <div class="side-sec collapsible-mobile">
+            <details><summary>Inne ustawy (${LAWS.length})</summary>${lawList(law.id)}</details>
+          </div>
+        </aside>
       </div>`;
+    bindGoto(app);
     renderLawData(law, ms);
     renderLawLit(law);
+    renderLawStructure(law);
+  }
+
+  /** Struktura ustawy z bazy wiedzy: działy/rozdziały z zakresami artykułów prowadzącymi do tekstu. */
+  async function renderLawStructure(law) {
+    const el = document.getElementById("law-structure");
+    let kb;
+    try { kb = await loadKB(law.id); } catch (_) { kb = null; }
+    if (!document.body.contains(el)) return;
+    if (!kb) { el.innerHTML = `<p class="muted">Tekst tej ustawy nie jest jeszcze w bazie wiedzy.</p>`; return; }
+    document.getElementById("text-src").textContent = kb.source;
+    const groups = [];
+    kb.articles.forEach((a) => {
+      const key = a.dzial + "|" + a.rozdzial;
+      const g = groups[groups.length - 1];
+      if (g && g.key === key) { g.last = a.art; g.n++; if (!a.repealed) g.live++; }
+      else groups.push({ key, dzial: a.dzial, rozdzial: a.rozdzial, first: a.art, last: a.art, n: 1, live: a.repealed ? 0 : 1 });
+    });
+    el.innerHTML = `
+      <form class="jump" id="law-jump" style="max-width:420px;margin:0 0 14px">
+        <input type="text" id="law-jump-q" placeholder="Przejdź do artykułu, np. 243" aria-label="Numer artykułu">
+        <button class="btn" type="submit">Otwórz</button>
+      </form>
+      <div class="scroll" style="max-height:440px"><table class="rtable"><thead><tr><th>Część ustawy</th><th>Artykuły</th><th class="r">Liczba</th></tr></thead><tbody>
+      ${groups.map((g) => `<tr><td data-l="Część">${esc(g.dzial || "Przepisy")}${g.rozdzial ? `<span class="sub">${esc(g.rozdzial)}</span>` : ""}</td><td data-l="Artykuły" class="num"><a href="#/slownik/${law.id}/art/${g.first}">art. ${esc(g.first)}</a>${g.last !== g.first ? ` – <a href="#/slownik/${law.id}/art/${g.last}">${esc(g.last)}</a>` : ""}</td><td class="r" data-l="Liczba">${g.live}${g.live !== g.n ? `<span class="sub">+${g.n - g.live} uchyl.</span>` : ""}</td></tr>`).join("")}
+      </tbody></table></div>`;
+    const known = new Set(kb.articles.map((a) => a.art));
+    document.getElementById("law-jump").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = document.getElementById("law-jump-q").value.trim().toLowerCase().replace(/^art\.?\s*/, "");
+      if (known.has(v)) location.hash = `#/slownik/${law.id}/art/${v}`;
+      else document.getElementById("law-jump-q").setCustomValidity("Nie ma takiego artykułu"), document.getElementById("law-jump-q").reportValidity(), setTimeout(() => document.getElementById("law-jump-q").setCustomValidity(""), 1500);
+    });
   }
 
   async function renderLawLit(law) {
@@ -451,11 +616,14 @@
         const next = l.sections[l.sections.indexOf(se) + 1];
         const end = next ? Math.max(se.page, next.page - 1) : se.page;
         const ch = litChapter(l, se.page);
-        return `<li>${litLink(l, se.page, `${esc(se.num)}. ${esc(se.title)}`)} <span class="muted small">s. ${se.page}${end > se.page ? `–${end}` : ""}${ch ? ` · ${esc(ch.authors)}` : ""}</span></li>`;
+        return `<li>${litLink(l, se.page, `${esc(se.num)}. ${esc(se.title)}`)} <span class="muted small">s. ${se.page}${end > se.page ? `–${end}` : ""}${ch && ch.authors ? ` · ${esc(ch.authors)}` : ""}</span></li>`;
       }).join("");
-      return `<p class="small"><b>${esc(l.title)}</b>${l.editors ? `, ${esc(l.editors)}` : ""} (${esc(l.publisher)}, ${l.year})</p><ul class="points">${items}</ul><p class="muted small">${litLicense(l)}</p>`;
+      return `<p style="margin-bottom:6px"><b>${esc(l.title)}</b>${l.editors ? `, ${esc(l.editors)}` : ""} <span class="muted">(${esc(l.publisher)}, ${l.year})</span></p><ul class="points">${items}</ul><p class="muted small" style="margin-top:8px">${litLicense(l)}</p>`;
     }).join("");
-    el.innerHTML = blocks ? `<div class="card"><h2>Do poczytania – teoria i kontekst</h2><p class="muted small">Rozdziały bezpłatnie dostępnych publikacji naukowych i edukacyjnych, które objaśniają ten obszar od strony ekonomicznej. Podręcznik opisuje mechanizmy ogólnie – w kwestiach szczegółowych wiążący jest aktualny tekst ustawy.</p>${blocks}</div>` : "";
+    if (!blocks) return;
+    el.innerHTML = `<section class="doc-sec" id="sec-lit"><h2>Do poczytania – teoria i kontekst</h2><p class="muted">Rozdziały bezpłatnie dostępnych publikacji naukowych i edukacyjnych, które objaśniają ten obszar od strony ekonomicznej. Podręcznik opisuje mechanizmy ogólnie – w kwestiach szczegółowych wiążący jest aktualny tekst ustawy.</p>${blocks}</section>`;
+    const toc = document.getElementById("law-toc");
+    if (toc) { toc.insertAdjacentHTML("beforeend", `<li><a href="#" data-go="sec-lit">Do poczytania</a></li>`); bindGoto(toc); }
   }
 
   async function renderLawData(law, ms) {
@@ -492,8 +660,7 @@
 
     if (cur.act) {
       const a = cur.act;
-      const cls = /uchyl|wygas/i.test(a.status || "") ? "off" : "ok";
-      document.getElementById("law-status").innerHTML = a.status ? `<span class="status ${cls}">${esc(a.status)}</span>` : "–";
+      document.getElementById("law-status").innerHTML = a.status ? `<span class="status ${lawStatusClass(a.status)}">${esc(a.status)}</span>` : "–";
     }
     document.getElementById("law-amend").textContent = `${cur.amend.length}${allAmend.length > cur.amend.length ? ` (łącznie ${allAmend.length})` : ""}`;
     const lastAm = cur.amend[cur.amend.length - 1];
@@ -510,7 +677,7 @@
     const recent = [...cur.amend].reverse();
     listEl.innerHTML = `
       <details open><summary>Akty zmieniające obecną ustawę (${cur.amend.length})</summary>
-        <div class="scroll"><table><thead><tr><th>Rok</th><th>Akt</th><th>Tytuł</th></tr></thead><tbody>
+        <div class="scroll"><table class="rtable"><thead><tr><th>Rok</th><th>Akt</th><th>Tytuł</th></tr></thead><tbody>
         ${recent.map((r, i) => `<tr><td class="num">${r.year || ""}</td><td class="num"><a href="${eliText(r.id, "pdf")}" target="_blank" rel="noopener">${esc(r.id.replace(/\//g, " "))}</a></td><td data-title="${i < 15 ? esc(r.id) : ""}">${i < 15 ? '<span class="muted">…</span>' : `<a href="${eliPage(r.id)}" target="_blank" rel="noopener" class="muted">ELI ↗</a>`}</td></tr>`).join("")}
         </tbody></table></div>
       </details>
@@ -531,18 +698,17 @@
     app.innerHTML = `
       <div class="page-head"><div>
         <div class="eyebrow">Prace w Sejmie · ${TERM}. kadencja</div>
-        <h1>Co się teraz zmienia</h1>
-        <p>Procesy legislacyjne dotyczące finansów, podatków, budżetu i rynku finansowego, wyfiltrowane z API Sejmu. Tytuł prowadzi do przebiegu procesu na stronie Sejmu.</p>
+        <h1>Monitoring procesów legislacyjnych</h1>
+        <p>Projekty dotyczące finansów publicznych, podatków, budżetu oraz rynku finansowego i kapitałowego, wyfiltrowane z API Sejmu. Tytuł projektu prowadzi do przebiegu procesu na stronie Sejmu, a numer Dz.U. – do ogłoszonego aktu.</p>
       </div></div>
-      <div class="card">
-        <div class="search-row">
-          <input type="search" id="proc-q" placeholder="Filtruj, np. VAT, KSeF, budżet, kryptoaktywa…" aria-label="Filtruj procesy">
-          <select id="proc-cat" aria-label="Kategoria"><option value="">Wszystkie kategorie</option>${window.PROCESS_CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
-          <select id="proc-status" aria-label="Status"><option value="">Wszystkie</option><option value="open">W toku</option><option value="passed">Uchwalone</option></select>
-          <select id="proc-sort" aria-label="Sortowanie"><option value="change">Ostatnio zmieniane</option><option value="start">Najnowsze projekty</option></select>
-        </div>
-        <div id="procs"><div class="skeleton"></div></div>
-      </div>`;
+      <div class="stages" id="stages"></div>
+      <div class="toolbar">
+        <input type="search" id="proc-q" placeholder="Filtruj po tytule lub numerze druku, np. VAT, KSeF, budżet…" aria-label="Filtruj procesy">
+        <select id="proc-cat" aria-label="Obszar"><option value="">Wszystkie obszary</option>${window.PROCESS_CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
+        <select id="proc-status" aria-label="Etap"><option value="">Wszystkie etapy</option><option value="open">W toku</option><option value="passed">Uchwalone</option><option value="published">Ogłoszone w Dz.U.</option></select>
+        <select id="proc-sort" aria-label="Sortowanie"><option value="change">Ostatnio zmieniane</option><option value="start">Najnowsze projekty</option></select>
+      </div>
+      <div class="mon"><div class="count" id="proc-count"></div><div id="procs"><div class="skeleton"></div></div></div>`;
     let procs;
     try {
       procs = await getJSON(`/sejm/term${TERM}/processes?limit=5000`);
@@ -551,27 +717,40 @@
       return;
     }
     const cats = window.PROCESS_CATEGORIES;
+    const stageOf = (p) => (p.ELI ? "published" : p.passed === true ? "passed" : "open");
+    const STAGE = { open: ["W toku", "pending"], passed: ["Uchwalony", "ok"], published: ["Ogłoszony w Dz.U.", "ok"] };
     const fin = (Array.isArray(procs) ? procs : [])
       .map((p) => ({ ...p, cat: cats.find((c) => c.re.test(p.title || "")) }))
-      .filter((p) => p.cat);
+      .filter((p) => p.cat)
+      .map((p) => ({ ...p, stage: stageOf(p) }));
+    const cnt = (st) => fin.filter((p) => p.stage === st).length;
+    const stagesEl = document.getElementById("stages");
+    stagesEl.innerHTML = [["", "Wszystkie projekty", fin.length], ["open", "W toku", cnt("open")], ["passed", "Uchwalone", cnt("passed")], ["published", "Ogłoszone w Dz.U.", cnt("published")]]
+      .map(([v, l, n]) => `<button type="button" class="stage${v === "" ? " on" : ""}" data-v="${v}"><b>${n}</b><span>${v ? `<span class="status ${v === "open" ? "pending" : "ok"}">${l}</span>` : l}</span></button>`).join("");
     const render = () => {
       const q = document.getElementById("proc-q").value.trim().toLowerCase();
       const sort = document.getElementById("proc-sort").value;
       const cat = document.getElementById("proc-cat").value;
       const st = document.getElementById("proc-status").value;
+      stagesEl.querySelectorAll(".stage").forEach((b) => b.classList.toggle("on", b.dataset.v === st));
       const list = fin
         .filter((p) => !q || (p.title || "").toLowerCase().includes(q) || String(p.number).includes(q))
         .filter((p) => !cat || p.cat.id === cat)
-        .filter((p) => !st || (st === "passed" ? p.passed === true : p.passed !== true))
+        .filter((p) => !st || p.stage === st)
         .sort((a, b) => String(sort === "start" ? b.processStartDate : b.changeDate || b.processStartDate).localeCompare(String(sort === "start" ? a.processStartDate : a.changeDate || a.processStartDate)));
-      document.getElementById("procs").innerHTML =
-        `<p class="muted small">${list.length} z ${fin.length} procesów finansowych (spośród ${procs.length} w kadencji).</p>` +
-        list.slice(0, 150).map((p) => `
-          <div class="proc">
-            <a class="proc-title" href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.title)}</a>
-            <div class="proc-meta"><span class="tag">${esc(p.cat.name)}</span> Druk nr ${esc(p.number)} · wpłynął ${fmtDate(p.processStartDate || p.documentDate)}${p.changeDate ? ` · ostatnia zmiana ${fmtDate(p.changeDate)}` : ""}${p.documentType ? ` · ${esc(p.documentType)}` : ""}${p.passed === true ? ` · <span class="status ok">uchwalony</span>` : ` · <span class="status">w toku</span>`}${p.ELI ? ` · <a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : ""}</div>
-          </div>`).join("");
+      document.getElementById("proc-count").textContent = `${list.length} z ${fin.length} projektów finansowych (spośród ${procs.length} procesów w kadencji)${list.length > 150 ? " · pokazano 150 – zawęź filtry" : ""}`;
+      document.getElementById("procs").innerHTML = list.length ? `<table class="rtable">
+        <thead><tr><th>${sort === "start" ? "Wpłynął" : "Ostatnia zmiana"}</th><th>Druk</th><th>Projekt</th><th>Obszar</th><th>Etap</th><th>Akt</th></tr></thead><tbody>
+        ${list.slice(0, 150).map((p) => `<tr>
+          <td class="num" data-l="Data">${fmtD(sort === "start" ? p.processStartDate || p.documentDate : p.changeDate || p.processStartDate)}</td>
+          <td class="num" data-l="Druk">${esc(p.number)}</td>
+          <td class="t"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.title)}</a><span class="sub">${p.documentType ? esc(p.documentType) + " · " : ""}wpłynął ${fmtD(p.processStartDate || p.documentDate)}</span></td>
+          <td data-l="Obszar">${esc(p.cat.name)}</td>
+          <td data-l="Etap" style="white-space:nowrap"><span class="status ${STAGE[p.stage][1]}">${STAGE[p.stage][0]}</span></td>
+          <td class="num" data-l="Akt">${p.ELI ? `<a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : `<span class="muted">–</span>`}</td>
+        </tr>`).join("")}</tbody></table>` : `<p class="muted" style="padding:12px 0">Brak projektów spełniających kryteria.</p>`;
     };
+    stagesEl.addEventListener("click", (e) => { const b = e.target.closest(".stage"); if (!b) return; document.getElementById("proc-status").value = b.dataset.v; render(); });
     document.getElementById("proc-q").addEventListener("input", render);
     ["proc-sort", "proc-cat", "proc-status"].forEach((id) => document.getElementById(id).addEventListener("change", render));
     render();
@@ -582,16 +761,14 @@
       <div class="page-head"><div>
         <div class="eyebrow">Szukaj aktu · Dziennik Ustaw</div>
         <h1>Wyszukiwarka aktów prawnych</h1>
-        <p>Przeszukaj Dziennik Ustaw po tytule (API ELI) – np. aby dodać kolejne ustawy finansowe do analizy.</p>
+        <p>Przeszukaj Dziennik Ustaw po tytule (API ELI) – np. aby znaleźć identyfikator ELI kolejnej ustawy finansowej do analizy.</p>
       </div></div>
-      <div class="card">
-        <form class="search-row" id="sform">
-          <input type="search" id="sq" placeholder="np. rachunkowości, kryptoaktywów, BFG" required aria-label="Tytuł aktu">
-          <select id="stype" aria-label="Typ aktu"><option value="Ustawa">Ustawy</option><option value="Rozporządzenie">Rozporządzenia</option><option value="">Wszystkie</option></select>
-          <button class="btn" type="submit">Szukaj</button>
-        </form>
-        <div id="sres"></div>
-      </div>`;
+      <form class="searchbar" id="sform" role="search">
+        <input type="search" id="sq" placeholder="Tytuł aktu, np. rachunkowości, kryptoaktywów, Bankowym Funduszu Gwarancyjnym" required aria-label="Tytuł aktu">
+        <select id="stype" aria-label="Typ aktu"><option value="Ustawa">Ustawy</option><option value="Rozporządzenie">Rozporządzenia</option><option value="">Wszystkie typy</option></select>
+        <button class="btn primary" type="submit" style="border-radius:0">Szukaj</button>
+      </form>
+      <div id="sres" style="margin-top:18px"></div>`;
     document.getElementById("sform").addEventListener("submit", async (e) => {
       e.preventDefault();
       const out = document.getElementById("sres");
@@ -603,9 +780,9 @@
         const r = await getJSON(`/eli/acts/search?${params}`);
         const items = (r && r.items) || [];
         out.innerHTML = items.length
-          ? `<table><thead><tr><th>Rok</th><th>Tytuł</th><th>Status</th><th></th></tr></thead><tbody>${items
-              .map((a) => `<tr><td class="num">${a.year}</td><td>${esc(a.title)}</td><td class="small">${esc(a.status || "")}</td><td class="num"><a href="${eliText(a.ELI, "pdf")}" target="_blank" rel="noopener">PDF ↗</a></td></tr>`)
-              .join("")}</tbody></table>`
+          ? `<div class="surface"><table class="rtable"><thead><tr><th>Rok</th><th>Tytuł</th><th>ELI</th><th>Status</th><th></th></tr></thead><tbody>${items
+              .map((a) => `<tr><td class="num" data-l="Rok">${a.year}</td><td>${esc(a.title)}</td><td class="num" data-l="ELI">${esc(a.ELI)}</td><td data-l="Status"><span class="status ${lawStatusClass(a.status)}">${esc(a.status || "")}</span></td><td class="num"><a href="${eliText(a.ELI, "pdf")}" target="_blank" rel="noopener">PDF ↗</a></td></tr>`)
+              .join("")}</tbody></table></div>`
           : `<p class="muted">Brak wyników.</p>`;
       } catch (_) {
         out.innerHTML = offlineNote();
@@ -619,13 +796,14 @@
         <div class="eyebrow">Metodologia</div>
         <h1>Źródła danych i ograniczenia</h1>
       </div></div>
-      <div class="card">
-        <h2>Dwie warstwy danych</h2>
+      <article class="doc measure" style="max-width:none">
+       <div class="measure">
+        <h2>Warstwy danych</h2>
         <p><b>1. Dane z API Sejmu (na żywo).</b> Dla każdej ustawy strona pobiera z <code>api.sejm.gov.pl/eli/acts/…</code> listę aktów zmieniających i tekstów jednolitych. Wykresy liczą akty zmieniające według roku ich ogłoszenia (z identyfikatora ELI, np. <code>DU/2023/1270</code>). Panel „Prace w Sejmie” korzysta z <code>/sejm/term${TERM}/processes</code> i filtruje procesy słowami kluczowymi.</p>
         <p><b>2. Opracowanie redakcyjne.</b> Stan pierwotny, kamienie milowe z porównaniem „było → jest” i podsumowania najważniejszych zmian zostały przygotowane ręcznie (plik <code>data/laws.js</code>). Mają charakter informacyjny i warto je weryfikować z tekstem w ISAP.</p>
         <p><b>3. Baza wiedzy (zakładka „Słownik”).</b> Aktualne teksty ujednolicone ustaw (typ „U” w API, ten sam plik co w ISAP) są dzielone na działy, rozdziały i artykuły (<code>scripts/build_glossary.py</code>). Automatycznie wyodrębniane są definicje ustawowe („Ilekroć w ustawie jest mowa o…”, „Użyte w ustawie określenia oznaczają…”, „Przez … rozumie się…”). Dla ustawy o finansach publicznych dodano ręcznie opracowane objaśnienia kluczowych pojęć – brzmienie przepisu przy każdym pojęciu pochodzi wprost z tekstu ustawy. Wyszukiwarka rozumie odmianę wyrazów i proste synonimy (np. „gmina” → „jednostka samorządu terytorialnego”, „ulga” → „odliczenie”).</p>
         <p><b>4. Literatura.</b> Publikacje naukowe w otwartym dostępie są dzielone na strony (z numeracją wydania drukowanego) wraz ze skorowidzem i strukturą rozdziałów (<code>scripts/build_literature.py</code>). Przy pojęciach pokazywane są krótkie cytaty z dokładnym przypisem i odnośnikiem do oryginału; każdy cytat jest automatycznie sprawdzany co do słowa z tekstem publikacji. Tekst nie jest modyfikowany ani streszczany. Obecnie: <i>Finansomania. Podstawy wiedzy o finansach</i>, wyd. 2 zm., Wydawnictwo UEP, Poznań 2025 (<a href="https://doi.org/10.18559/978-83-8211-289-4" target="_blank" rel="noopener">DOI 10.18559/978-83-8211-289-4</a>), licencja <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pl" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a> – przechowywany jest pełny tekst do wyszukiwania. Druga publikacja: <i>Giełda Papierów Wartościowych i rynek kapitałowy</i>, red. M. Kachniewski, B. Majewski, P. Wasilewski, FERK i FPAKE, Warszawa 2008 – bez wolnej licencji, dlatego w serwisie są tylko jej spis treści, hasła słownika z numerami stron i krótkie cytaty (prawo cytatu); stan prawny z 2008 r. jest przy każdym cytacie zaznaczony.</p>
-        <h2>Ograniczenia</h2>
+        <h2 style="margin-top:26px">Ograniczenia</h2>
         <ul class="points">
           <li>Jeden akt zmieniający może wprowadzać drobną poprawkę albo całą reformę – liczba nowelizacji mierzy <i>częstotliwość</i>, a nie <i>wagę</i> zmian. Wagę oddają oznaczenia reform (romby) i opisy.</li>
           <li>Wiele zmian w prawie finansowym wchodzi „bokiem” – przez ustawy okołobudżetowe, specustawy (np. covidowe) czy bezpośrednio stosowane rozporządzenia UE.</li>
@@ -633,9 +811,10 @@
           <li>Wzory matematyczne (np. reguła wydatkowa, art. 243 UFP) nie są czytelne po konwersji z PDF – w bazie wiedzy zastąpiono je odesłaniem do PDF.</li>
           <li>Jeśli przeglądarka nie może połączyć się z API, strona korzysta z kopii <code>data/cache.json</code> (jeśli ją wygenerowano), a w ostateczności pokazuje samo opracowanie.</li>
         </ul>
-        <h2>Jak dodać kolejną ustawę</h2>
+        <h2 style="margin-top:26px">Jak dodać kolejną ustawę</h2>
         <p>Dopisz obiekt do <code>data/laws.js</code> z identyfikatorem ELI (np. z zakładki „Szukaj aktu”) – wykres i lista nowelizacji pojawią się automatycznie.</p>
-      </div>`;
+       </div>
+      </article>`;
   }
 
 
@@ -784,62 +963,75 @@
     return { cs, ds, as: scored.map(([a]) => a), best };
   }
 
+  // --- wiersze wyników (wspólne dla wyszukiwania we wszystkich ustawach i w jednej)
+  const conceptRow = (kbId, c, q) => `<div class="res"><div class="k"><a href="#/slownik/${kbId}/pojecie/${encodeURIComponent(c.term)}">${q ? highlight(c.term, q) : esc(c.term)}</a><small>${esc(c.cat)}</small></div><div class="s">${q ? highlight(trunc(c.plain, 320), q) : esc(trunc(c.plain, 320))}<span class="src">${c.provisions.map((p) => `<a href="#/slownik/${kbId}/art/${p.art}">${esc(p.ref)}</a>`).join(" · ")}</span></div></div>`;
+  const defRow = (kbId, d, q) => `<div class="res"><div class="k">${highlight(d.term, q)}<small><a href="#/slownik/${kbId}/art/${d.art}">${esc(d.ref)}</a></small></div><div class="s">${highlight(trunc(d.def, 360), q)}</div></div>`;
+  const artRow = (kbId, a, q, known) => `<div class="res"><div class="k"><a href="#/slownik/${kbId}/art/${a.art}">Art. ${esc(a.art)}</a><small>${esc(a.rozdzial || a.dzial)}</small></div><div class="s">${linkRefs(highlight(snippet(a.text, q, 320), q), kbId, known)}</div></div>`;
+  function litGroupHtml(lit, q, r, limit) {
+    const label = lit.text_policy === "quotes_only" ? "Hasło w słowniku publikacji" : "Hasło w skorowidzu";
+    return `<section class="res-group">
+      <header><h2>${esc(lit.title)}</h2><span class="aside">Literatura · ${esc(lit.publisher)}, ${lit.year}</span></header>
+      ${(r.chapters || []).length ? `<div class="res-kind">Rozdziały</div>${r.chapters.map((x) => `<div class="res"><div class="k">${litLink(lit, x.page, `${esc(x.num)}. ${highlight(x.title, q)}`)}</div><div class="s">s. ${x.page}</div></div>`).join("")}` : ""}
+      ${r.terms.length ? `<div class="res-kind">${label}</div>${r.terms.slice(0, 8).map((e) => `<div class="res"><div class="k">${highlight(e.term, q)}</div><div class="s">s. ${e.pages.map((pg) => litLink(lit, pg, String(pg))).join(", ")}</div></div>`).join("")}` : ""}
+      ${r.pages.length ? `<div class="res-kind">Fragmenty tekstu (${r.pages.length} str.)</div>${r.pages.slice(0, limit).map((pg) => { const ch = litChapter(lit, pg.page); const se = litSection(lit, pg.section); return `<div class="res"><div class="k">${litLink(lit, pg.page, `s. ${pg.page}`)}<small>${esc(se ? `${se.num}. ${se.title}` : ch ? `${ch.num}. ${ch.title}` : "")}</small></div><div class="s">${highlight(snippet(pg.text, q, 320), q)}</div></div>`; }).join("")}` : ""}
+      <p class="muted small" style="margin:10px 0 4px">${litLicense(lit)}</p>
+    </section>`;
+  }
+  const kbPicker = (index, cur) => `<select id="kb-pick" aria-label="Zakres wyszukiwania"><option value="all" ${cur === "all" ? "selected" : ""}>Wszystkie ustawy (${index.length})</option>${index.map((x) => `<option value="${x.id}" ${x.id === cur ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
+  function bindPicker() {
+    const pick = document.getElementById("kb-pick");
+    if (pick) pick.addEventListener("change", () => { const q = (document.getElementById("kq") || {}).value || ""; location.hash = `#/slownik/${pick.value}${q ? "?q=" + encodeURIComponent(q) : ""}`; });
+  }
+  const EXAMPLES = ["limit długu gminy", "marża VAT", "ulga na dzieci", "tajemnica bankowa", "wezwanie", "obligacje przychodowe"];
+
   async function viewGlossaryAll(index, opts) {
     const totals = index.reduce((a, x) => ({ art: a.art + x.articles, def: a.def + x.definitions, poj: a.poj + x.concepts }), { art: 0, def: 0, poj: 0 });
     app.innerHTML = `
       <div class="page-head"><div>
         <div class="eyebrow">Słownik · baza wiedzy</div>
-        <h1>Pojęcia i przepisy <span class="dim">wszystkich ustaw</span></h1>
-        <p>Aktualne teksty ujednolicone. Wpisz pojęcie lub pytanie, np. „limit długu gminy”, „marża VAT”, „ulga na dzieci”, „tajemnica bankowa”.</p>
-      </div><div class="search-row" style="margin:0">${kbPicker(index, "all")}</div></div>
-      <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
-        <div class="kpi"><span>Ustawy</span><b>${index.length}</b></div>
-        <div class="kpi"><span>Artykuły</span><b>${totals.art.toLocaleString("pl-PL")}</b></div>
-        <div class="kpi"><span>Definicje ustawowe</span><b>${totals.def.toLocaleString("pl-PL")}</b></div>
-        <div class="kpi pos"><span>Pojęcia z objaśnieniami</span><b>${totals.poj}</b></div>
-      </div>
-      <div class="card">
-        <div class="search-row"><input type="search" id="kq" placeholder="Szukaj we wszystkich ustawach…" aria-label="Szukaj we wszystkich ustawach" autofocus></div>
-        <div id="kres"></div>
-      </div>`;
+        <h1>Wyszukiwanie w ustawach</h1>
+        <p>Pojęcia z objaśnieniami, definicje ustawowe i pełny tekst aktualnych tekstów ujednoliconych, a także literatura. Wyszukiwarka rozumie odmianę wyrazów i proste synonimy.</p>
+      </div></div>
+      <form class="searchbar" id="kform" role="search">
+        <input type="search" id="kq" placeholder="Wpisz pojęcie, pytanie lub numer artykułu…" aria-label="Szukaj w ustawach" autofocus>
+        ${kbPicker(index, "all")}
+      </form>
+      <div class="search-hint">${index.length} ustaw · ${totals.art.toLocaleString("pl-PL")} artykułów · ${totals.def.toLocaleString("pl-PL")} definicji ustawowych · ${totals.poj} pojęć z objaśnieniami &nbsp;·&nbsp; np. ${EXAMPLES.map((e) => `<a href="#/slownik?q=${encodeURIComponent(e)}">${esc(e)}</a>`).join(", ")}</div>
+      <div id="kres"></div>`;
     bindPicker();
     const input = document.getElementById("kq");
     input.value = opts.q || "";
+    document.getElementById("kform").addEventListener("submit", (e) => e.preventDefault());
     const render = async () => {
       const q = input.value.trim();
       const out = document.getElementById("kres");
       if (!q) {
-        out.innerHTML = `<table><thead><tr><th>Ustawa</th><th>Źródło</th><th class="r">Artykuły</th><th class="r">Definicje</th><th class="r">Pojęcia</th></tr></thead><tbody>${index.map((x) => `<tr><td><a href="#/slownik/${x.id}">${esc(x.name)}</a></td><td class="small">${esc(x.source)}</td><td class="r">${x.articles}</td><td class="r">${x.definitions}</td><td class="r">${x.concepts || "–"}</td></tr>`).join("")}</tbody></table>`;
+        out.innerHTML = `<div class="surface"><div class="panel-h"><h2>Ustawy w bazie wiedzy</h2><span class="aside">wybierz ustawę, aby przeglądać jej pojęcia i definicje</span></div>
+          <table class="rtable"><thead><tr><th>Ustawa</th><th>Tekst ujednolicony</th><th class="r">Artykuły</th><th class="r">Definicje</th><th class="r">Pojęcia</th></tr></thead><tbody>${index.map((x) => `<tr><td><a href="#/slownik/${x.id}">${esc(x.name)}</a></td><td data-l="Źródło" class="muted">${esc(x.source)}</td><td class="r" data-l="Artykuły">${x.articles}</td><td class="r" data-l="Definicje">${x.definitions}</td><td class="r" data-l="Pojęcia">${x.concepts || "–"}</td></tr>`).join("")}</tbody></table></div>`;
         return;
       }
       out.innerHTML = `<div class="skeleton" style="height:120px"></div>`;
       const [kbs, lits] = await Promise.all([Promise.all(index.map((x) => loadKB(x.id))), loadLit()]);
-      if (input.value.trim() !== q) return; // użytkownik pisze dalej
+      if (input.value.trim() !== q) return;
       const res = [
         ...kbs.map((kb) => ({ kb, ...searchKB(kb, q) })).filter((r) => r.cs.length + r.ds.length + r.as.length),
         ...lits.map((lit) => ({ lit, ...searchLit(lit, q) })).filter((r) => r.pages.length + r.terms.length + r.chapters.length),
       ].sort((a, b) => b.best - a.best);
       out.innerHTML = res.length ? res.map((r) => {
-        if (r.lit) return `<div class="kb-group lit-group"><div class="law-head"><h3 style="margin:0">${esc(r.lit.title)}</h3><span class="tag">Literatura${r.lit.text_policy === "quotes_only" ? " · tylko hasła i cytaty" : ` · ${r.pages.length} str.`}</span></div><p class="muted small">${esc(r.lit.publisher)}, ${r.lit.year} · ${litLicense(r.lit)}</p>${litResultsHtml(r.lit, q, r, 3)}</div>`;
+        if (r.lit) return litGroupHtml(r.lit, q, r, 2);
         const { kb, cs, ds, as } = r;
         const known = new Set(kb.articles.map((a) => a.art));
-        return `<div class="kb-group">
-          <div class="law-head"><h3 style="margin:0">${esc(kb.name)}</h3><a class="btn" href="#/slownik/${kb.id}?q=${encodeURIComponent(q)}">Wszystkie wyniki w tej ustawie →</a></div>
-          <p class="muted small">Pojęcia: ${cs.length} · definicje: ${ds.length} · artykuły: ${as.length}</p>
-          ${cs.slice(0, 2).map((c) => `<div class="proc"><a class="proc-title" href="#/slownik/${kb.id}/pojecie/${encodeURIComponent(c.term)}">${highlight(c.term, q)}</a><div class="small">${highlight(c.plain, q)}</div></div>`).join("")}
-          ${ds.slice(0, 3).map((d) => `<div class="proc"><b>${highlight(d.term, q)}</b> – <span class="small">${highlight(d.def.slice(0, 240), q)}${d.def.length > 240 ? " …" : ""}</span> <a href="#/slownik/${kb.id}/art/${d.art}">${esc(d.ref)}</a></div>`).join("")}
-          ${as.slice(0, 3).map((a) => `<div class="proc"><a class="proc-title" href="#/slownik/${kb.id}/art/${a.art}">Art. ${esc(a.art)}</a> <span class="proc-meta">${esc(a.rozdzial || a.dzial)}</span><div class="small">${linkRefs(highlight(snippet(a.text, q), q), kb.id, known)}</div></div>`).join("")}
-        </div>`;
+        return `<section class="res-group">
+          <header><h2><a href="#/slownik/${kb.id}" style="color:inherit;text-decoration:none">${esc(kb.name)}</a></h2><span class="aside">pojęcia ${cs.length} · definicje ${ds.length} · artykuły ${as.length} · <a href="#/slownik/${kb.id}?q=${encodeURIComponent(q)}">wszystkie wyniki →</a></span></header>
+          ${cs.length ? `<div class="res-kind">Pojęcia</div>${cs.slice(0, 2).map((c) => conceptRow(kb.id, c, q)).join("")}` : ""}
+          ${ds.length ? `<div class="res-kind">Definicje ustawowe</div>${ds.slice(0, 3).map((d) => defRow(kb.id, d, q)).join("")}` : ""}
+          ${as.length ? `<div class="res-kind">Przepisy</div>${as.slice(0, 3).map((a) => artRow(kb.id, a, q, known)).join("")}` : ""}
+        </section>`;
       }).join("") : `<p class="muted">Brak wyników. Spróbuj innego sformułowania.</p>`;
     };
     let t;
     input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(render, 250); });
     render();
-  }
-  const kbPicker = (index, cur) => `<select id="kb-pick" aria-label="Ustawa"><option value="all" ${cur === "all" ? "selected" : ""}>Wszystkie ustawy (${index.length})</option>${index.map((x) => `<option value="${x.id}" ${x.id === cur ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
-  function bindPicker() {
-    const pick = document.getElementById("kb-pick");
-    if (pick) pick.addEventListener("change", () => { const q = (document.getElementById("kq") || {}).value || ""; location.hash = `#/slownik/${pick.value}${q ? "?q=" + encodeURIComponent(q) : ""}`; });
   }
 
   async function viewGlossary(kbId, sub, arg, opts = {}) {
@@ -851,67 +1043,104 @@
     app.innerHTML = `<div class="skeleton"></div>`;
     const kb = await loadKB(kbId);
     const known = new Set(kb.articles.map((a) => a.art));
-    const meta = `<p class="muted small">${esc(kb.name)} · ${esc(kb.source)} · ${kb.articles.length} artykułów · ${kb.concepts.length} pojęć · ${kb.definitions.length} definicji ustawowych${kb.pdf ? ` · <a href="${esc(kb.pdf)}" target="_blank" rel="noopener">tekst ujednolicony (PDF) ↗</a>` : ""}</p>`;
+    const law = LAWS.find((l) => l.id === kbId);
+    const actMeta = `<div class="side-sec"><div class="side-h">Akt</div><dl>
+        <div><dt>Ustawa</dt><dd><a href="#/slownik/${kbId}">${esc(kb.name)}</a></dd></div>
+        <div><dt>Tekst</dt><dd>${esc(kb.source)}</dd></div>
+      </dl>
+      <div class="btns" style="margin-top:12px">${law ? `<a class="btn" href="#/ustawa/${law.id}">Historia zmian</a>` : ""}${kb.pdf ? `<a class="btn" href="${esc(kb.pdf)}" target="_blank" rel="noopener">PDF ↗</a>` : ""}</div></div>`;
 
     if (sub === "art") {
       const a = kb.articles.find((x) => x.art === arg);
-      if (!a) { app.innerHTML = `<p>Nie znaleziono art. ${esc(arg)}.</p>`; return; }
+      if (!a) { app.innerHTML = `<p>Nie znaleziono art. ${esc(arg)}. <a href="#/slownik/${kbId}">Wróć do słownika</a>.</p>`; return; }
       const i = kb.articles.indexOf(a);
       const prev = kb.articles[i - 1], next = kb.articles[i + 1];
       const concepts = kb.concepts.filter((c) => c.provisions.some((p) => p.art === a.art));
+      const defsHere = kb.definitions.filter((d) => d.art === a.art);
       const citedBy = kb.articles.filter((x) => x.art !== a.art && new RegExp(`\\bart\\. ${a.art.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(x.text)).map((x) => x.art);
       app.innerHTML = `
-        <p class="small"><a href="#/slownik/${kbId}">← Słownik: ${esc(kb.name)}</a></p>
-        <div class="card doc-head">
-          <div class="law-head"><div><div class="eyebrow">${esc(kb.name)} · ${esc(kb.source)}</div><h1>Art. ${esc(a.art)}</h1><p class="doc-title">${esc(a.dzial)}${a.rozdzial ? ` · ${esc(a.rozdzial)}` : ""}</p></div>
-          <div class="btns">${prev ? `<a class="btn" href="#/slownik/${kbId}/art/${prev.art}">← art. ${prev.art}</a>` : ""}${next ? `<a class="btn" href="#/slownik/${kbId}/art/${next.art}">art. ${next.art} →</a>` : ""}</div></div>
-          <div class="legal">${fmtLegal(a.text, kbId, known)}</div>
-          ${concepts.length ? `<h3>Pojęcia zdefiniowane w tym artykule</h3><div class="chips">${concepts.map((c) => `<a class="chip" href="#/slownik/${kbId}/pojecie/${encodeURIComponent(c.term)}">${esc(c.term)}</a>`).join("")}</div>` : ""}
-          ${citedBy.length ? `<h3>Odsyłają do niego (${citedBy.length})</h3><div class="chips">${citedBy.map((n) => `<a class="chip" href="#/slownik/${kbId}/art/${n}">art. ${n}</a>`).join("")}</div>` : ""}
+        <div class="reader">
+          <article class="doc">
+            <header class="doc-header">
+              <div class="eyebrow"><a href="#/slownik/${kbId}" style="color:inherit">${esc(kb.name)}</a></div>
+              <h1>Art. ${esc(a.art)}</h1>
+              <p class="doc-title">${esc(a.dzial)}${a.rozdzial ? ` · ${esc(a.rozdzial)}` : ""}</p>
+            </header>
+            <div class="legal" style="padding-top:18px">${a.repealed ? `<p class="legal-p"><span class="status off">uchylony</span></p>` : ""}${fmtLegal(a.text, kbId, known)}</div>
+            <nav class="doc-nav" aria-label="Sąsiednie artykuły">
+              ${prev ? `<a class="btn" href="#/slownik/${kbId}/art/${prev.art}">← art. ${esc(prev.art)}</a>` : "<span></span>"}
+              ${next ? `<a class="btn" href="#/slownik/${kbId}/art/${next.art}">art. ${esc(next.art)} →</a>` : "<span></span>"}
+            </nav>
+          </article>
+          <aside class="side" aria-label="Nawigacja i kontekst">
+            <div class="side-sec">
+              <div class="side-h">Nawigacja</div>
+              <div class="btns">${prev ? `<a class="btn" href="#/slownik/${kbId}/art/${prev.art}">← ${esc(prev.art)}</a>` : ""}${next ? `<a class="btn" href="#/slownik/${kbId}/art/${next.art}">${esc(next.art)} →</a>` : ""}</div>
+              <form class="jump" id="art-jump"><input type="text" id="art-jump-q" placeholder="Nr artykułu" aria-label="Przejdź do artykułu"><button class="btn" type="submit">Idź</button></form>
+            </div>
+            ${actMeta}
+            ${concepts.length || defsHere.length ? `<div class="side-sec"><div class="side-h">Definiowane tutaj</div><div class="chips">${concepts.map((c) => `<a class="chip" href="#/slownik/${kbId}/pojecie/${encodeURIComponent(c.term)}">${esc(c.term)}</a>`).join("")}${defsHere.slice(0, 30).map((d) => `<span class="chip" title="${esc(d.ref)}">${esc(d.term)}</span>`).join("")}</div></div>` : ""}
+            ${citedBy.length ? `<div class="side-sec"><div class="side-h">Odsyłają do tego artykułu (${citedBy.length})</div><div class="chips">${citedBy.slice(0, 40).map((n) => `<a class="chip" href="#/slownik/${kbId}/art/${n}">art. ${n}</a>`).join("")}${citedBy.length > 40 ? `<span class="muted small">i ${citedBy.length - 40} innych</span>` : ""}</div></div>` : ""}
+          </aside>
         </div>`;
+      document.getElementById("art-jump").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const v = document.getElementById("art-jump-q").value.trim().toLowerCase().replace(/^art\.?\s*/, "");
+        if (known.has(v)) location.hash = `#/slownik/${kbId}/art/${v}`;
+      });
       return;
     }
 
     const lits = await loadLit();
     const litBox = (c) => {
       const refs = lits.flatMap((l) => (((l.links.concepts || {})[kbId] || {})[c.term] || []).map((r) => ({ l, r })));
-      return refs.length ? `<div class="lit"><div class="legal-ref">W literaturze</div>${refs.map(({ l, r }) => `<blockquote>„${esc(r.quote)}”</blockquote><div class="small muted">${esc(litCite(l, r.page))} · ${litLink(l, r.page)}</div>${r.note ? `<div class="small lit-note">Uwaga redakcyjna: ${esc(r.note)}</div>` : ""}`).join("")}<div class="small muted" style="margin-top:6px">${litLicense(refs[0].l)}</div></div>` : "";
+      return refs.length ? refs.map(({ l, r }) => `<div class="lit"><blockquote>„${esc(r.quote)}”</blockquote><div class="small muted">${esc(litCite(l, r.page))} · ${litLink(l, r.page)}</div>${r.note ? `<div class="lit-note">Uwaga redakcyjna: ${esc(r.note)}</div>` : ""}<div class="small muted" style="margin-top:4px">${litLicense(l)}</div></div>`).join("") : "";
     };
-    const conceptCard = (c, q, open) => `
-      <div class="card concept" id="c-${esc(c.term)}">
-        <div class="law-head"><h3 style="margin:0">${q ? highlight(c.term, q) : esc(c.term)}</h3><span class="tag">${esc(c.cat)}</span></div>
-        ${c.aliases.length ? `<div class="muted small">Także: ${c.aliases.map(esc).join(", ")}</div>` : ""}
-        <p style="margin-top:8px">${q ? highlight(c.plain, q) : esc(c.plain)}</p>
-        <details ${open ? "open" : ""}><summary>Brzmienie przepisu: ${c.provisions.map((p) => esc(p.ref)).join(", ")}</summary>
-          ${c.provisions.map((p) => `<div class="legal"><div class="legal-ref"><a href="#/slownik/${kbId}/art/${p.art}">${esc(p.ref)}</a></div>${fmtLegal(p.text.length > 2500 ? p.text.slice(0, 2500) + " …" : p.text, kbId, known)}</div>`).join("")}
-        </details>
-        ${litBox(c)}
-        ${c.usedIn.length ? `<div class="muted small" style="margin-top:8px">Występuje lub jest przywoływane w ${c.usedIn.length} innych artykułach: ${c.usedIn.slice(0, 12).map((n) => `<a href="#/slownik/${kbId}/art/${n}">${n}</a>`).join(", ")}${c.usedIn.length > 12 ? " …" : ""}</div>` : ""}
-      </div>`;
 
     if (sub === "pojecie") {
       const c = kb.concepts.find((x) => x.term === arg);
-      app.innerHTML = `<p><a href="#/slownik/${kbId}">← Słownik: ${esc(kb.name)}</a></p>` + (c ? conceptCard(c, "", true) : `<p>Nie znaleziono pojęcia.</p>`);
+      if (!c) { app.innerHTML = `<p>Nie znaleziono pojęcia. <a href="#/slownik/${kbId}">Wróć do słownika</a>.</p>`; return; }
+      const lit = litBox(c);
+      const same = kb.concepts.filter((x) => x.cat === c.cat && x.term !== c.term);
+      app.innerHTML = `
+        <div class="reader">
+          <article class="doc">
+            <header class="doc-header">
+              <div class="eyebrow"><a href="#/slownik/${kbId}" style="color:inherit">${esc(kb.name)}</a> · ${esc(c.cat)}</div>
+              <h1>${esc(c.term)}</h1>
+              ${c.aliases.length ? `<p class="doc-title">Także: ${c.aliases.map(esc).join(", ")}</p>` : ""}
+            </header>
+            <section class="doc-sec"><h2>Objaśnienie</h2><p style="font-size:1.08rem;max-width:90ch">${esc(c.plain)}</p></section>
+            <section class="doc-sec"><h2>Brzmienie przepisu <span class="aside">${c.provisions.map((p) => esc(p.ref)).join(", ")}</span></h2>
+              ${c.provisions.map((p) => `<div class="legal-box"><div class="legal-ref"><a href="#/slownik/${kbId}/art/${p.art}">${esc(p.ref)} – otwórz artykuł →</a></div><div class="legal">${fmtLegal(p.text.length > 4000 ? p.text.slice(0, 4000) + " …" : p.text, kbId, known)}</div></div>`).join("")}
+            </section>
+            ${lit ? `<section class="doc-sec"><h2>W literaturze</h2>${lit}</section>` : ""}
+          </article>
+          <aside class="side">
+            ${actMeta}
+            ${c.usedIn.length ? `<div class="side-sec"><div class="side-h">Występuje w ${c.usedIn.length} innych artykułach</div><div class="chips">${c.usedIn.slice(0, 40).map((n) => `<a class="chip" href="#/slownik/${kbId}/art/${n}">art. ${n}</a>`).join("")}${c.usedIn.length > 40 ? `<span class="muted small">i ${c.usedIn.length - 40} innych</span>` : ""}</div></div>` : ""}
+            ${same.length ? `<div class="side-sec"><div class="side-h">${esc(c.cat)}</div><ul class="toc">${same.map((x) => `<li><a href="#/slownik/${kbId}/pojecie/${encodeURIComponent(x.term)}">${esc(x.term)}</a></li>`).join("")}</ul></div>` : ""}
+          </aside>
+        </div>`;
       return;
     }
 
     const cats = [...new Set(kb.concepts.map((c) => c.cat))];
     app.innerHTML = `
       <div class="page-head"><div>
-        <div class="eyebrow">Słownik · ustawa</div>
+        <div class="eyebrow">Słownik · ${law ? esc(law.category) : "ustawa"}</div>
         <h1>${esc(kb.name)}</h1>
-        <p>${kb.concepts.length ? "Objaśnienia najważniejszych pojęć z brzmieniem przepisów oraz pełnotekstowe" : "Definicje ustawowe i pełnotekstowe"} przeszukiwanie całej ustawy. Np. „limit długu gminy”, „dotacja zwrot”, „art. 243”.</p>
-      </div><div class="search-row" style="margin:0">${kbPicker(index, kbId)}</div></div>
-      ${meta}
-      <div class="card">
-        <div class="search-row">
-          <input type="search" id="kq" placeholder="Szukaj pojęcia lub przepisu…" aria-label="Szukaj w słowniku i ustawie" autofocus>
-          <select id="kcat" aria-label="Kategoria"><option value="">Wszystkie kategorie</option>${cats.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
-        </div>
-        <div id="kres"></div>
-      </div>`;
+        <p>${kb.concepts.length ? "Pojęcia z objaśnieniami, definicje ustawowe i pełny tekst ustawy." : "Definicje ustawowe i pełny tekst ustawy."} ${esc(kb.source)}.</p>
+      </div><div class="btns">${law ? `<a class="btn" href="#/ustawa/${law.id}">Historia zmian ustawy</a>` : ""}${kb.pdf ? `<a class="btn" href="${esc(kb.pdf)}" target="_blank" rel="noopener">Tekst ujednolicony (PDF) ↗</a>` : ""}</div></div>
+      <form class="searchbar" id="kform" role="search">
+        <input type="search" id="kq" placeholder="Szukaj w tej ustawie – pojęcie, fraza albo „art. 243”" aria-label="Szukaj w ustawie" autofocus>
+        ${kbPicker(index, kbId)}
+      </form>
+      <div class="search-hint">${kb.articles.length} artykułów · ${kb.definitions.length} definicji ustawowych · ${kb.concepts.length} pojęć z objaśnieniami${cats.length ? ` &nbsp;·&nbsp; <label>kategoria pojęć <select id="kcat" aria-label="Kategoria"><option value="">wszystkie</option>${cats.map((c) => `<option>${esc(c)}</option>`).join("")}</select></label>` : `<select id="kcat" hidden><option value=""></option></select>`}</div>
+      <div id="kres"></div>`;
     bindPicker();
     document.getElementById("kq").value = opts.q || "";
+    document.getElementById("kform").addEventListener("submit", (e) => e.preventDefault());
 
     const render = () => {
       const q = document.getElementById("kq").value.trim();
@@ -919,22 +1148,25 @@
       const out = document.getElementById("kres");
       const pool = kb.concepts.filter((c) => !cat || c.cat === cat);
       if (!q) {
-        out.innerHTML = (kb.concepts.length ? "" : `<p class="muted small">Dla tej ustawy nie ma jeszcze opracowanych pojęć z objaśnieniami – dostępne są definicje ustawowe i wyszukiwanie w treści.</p>`) + cats.filter((c) => !cat || c === cat).map((ct) => `<h3 class="cat-h">${esc(ct)}</h3><div class="chips">${pool.filter((c) => c.cat === ct).map((c) => `<a class="chip" href="#/slownik/${kbId}/pojecie/${encodeURIComponent(c.term)}">${esc(c.term)}</a>`).join("")}</div>`).join("") +
-          `<h3 class="cat-h">Definicje ustawowe („rozumie się przez to”)</h3><table><tbody>${kb.definitions.map((d) => `<tr><td><b>${esc(d.term)}</b></td><td class="small">${esc(d.def.slice(0, 220))}${d.def.length > 220 ? " …" : ""}</td><td class="num"><a href="#/slownik/${kbId}/art/${d.art}">${esc(d.ref)}</a></td></tr>`).join("")}</tbody></table>`;
+        out.innerHTML = `${kb.concepts.length ? `<section class="surface"><div class="panel-h"><h2>Pojęcia z objaśnieniami</h2><span class="aside">${pool.length} pojęć</span></div>${cats.filter((c) => !cat || c === cat).map((ct) => `<div class="cat-h">${esc(ct)}</div><div class="chips">${pool.filter((c) => c.cat === ct).map((c) => `<a class="chip" href="#/slownik/${kbId}/pojecie/${encodeURIComponent(c.term)}">${esc(c.term)}</a>`).join("")}</div>`).join("")}</section>` : ""}
+          <section class="surface"><div class="panel-h"><h2>Definicje ustawowe</h2><span class="aside">„ilekroć w ustawie jest mowa o…” · ${kb.definitions.length}</span></div>
+          ${kb.definitions.length ? `<table class="rtable"><thead><tr><th>Termin</th><th>Definicja</th><th>Przepis</th></tr></thead><tbody>${kb.definitions.map((d) => `<tr><td><b>${esc(d.term)}</b></td><td>${esc(trunc(d.def, 260))}</td><td class="num" data-l="Przepis"><a href="#/slownik/${kbId}/art/${d.art}">${esc(d.ref)}</a></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Ta ustawa nie zawiera wyodrębnionych definicji ustawowych.</p>`}</section>`;
         return;
       }
-      // bezpośrednie odwołanie do artykułu
       const artRef = /^art\.?\s*(\d+[a-z]*)$/i.exec(q);
       if (artRef && known.has(artRef[1].toLowerCase())) { location.hash = `#/slownik/${kbId}/art/${artRef[1].toLowerCase()}`; return; }
       if (!queryMatchers(q).length) { out.innerHTML = ""; return; }
       const { cs, ds, as } = searchKB(kb, q, cat);
+      const litHtml = lits.map((l) => { const r = searchLit(l, q); return r.pages.length || r.terms.length || r.chapters.length ? litGroupHtml(l, q, r, 4) : ""; }).join("");
       out.innerHTML = `
-        <p class="muted small">Pojęcia: ${cs.length} · definicje ustawowe: ${ds.length} · artykuły: ${as.length}</p>
-        ${cs.slice(0, 8).map((c) => conceptCard(c, q, false)).join("")}
-        ${ds.length ? `<h3 class="cat-h">Definicje ustawowe</h3>${ds.map((d) => `<div class="proc"><b>${highlight(d.term, q)}</b> – ${highlight(d.def.slice(0, 400), q)} <a href="#/slownik/${kbId}/art/${d.art}">${esc(d.ref)}</a></div>`).join("")}` : ""}
-        ${as.length ? `<h3 class="cat-h">Przepisy zawierające szukane słowa (${as.length})</h3>${as.slice(0, 60).map((a) => `<div class="proc"><a class="proc-title" href="#/slownik/${kbId}/art/${a.art}">Art. ${esc(a.art)}</a> <span class="proc-meta">${esc(a.rozdzial || a.dzial)}</span><div class="small">${highlight(snippet(a.text, q), q)}</div></div>`).join("")}${as.length > 60 ? `<p class="muted small">Pokazano 60 z ${as.length} – doprecyzuj zapytanie.</p>` : ""}` : ""}
-        ${!cs.length && !ds.length && !as.length ? `<p class="muted">Brak wyników w ustawie. Spróbuj krótszego lub innego sformułowania.</p>` : ""}
-        ${lits.map((l) => { const r = searchLit(l, q); return r.pages.length || r.terms.length || r.chapters.length ? `<h3 class="cat-h">W literaturze: ${esc(l.title)}${r.pages.length ? ` (${r.pages.length} str.)` : ""}</h3>${litResultsHtml(l, q, r, 5)}` : ""; }).join("")}`;
+        <section class="res-group">
+          <header><h2>Wyniki w ustawie</h2><span class="aside">pojęcia ${cs.length} · definicje ${ds.length} · artykuły ${as.length}</span></header>
+          ${cs.length ? `<div class="res-kind">Pojęcia</div>${cs.slice(0, 10).map((c) => conceptRow(kbId, c, q)).join("")}` : ""}
+          ${ds.length ? `<div class="res-kind">Definicje ustawowe</div>${ds.slice(0, 20).map((d) => defRow(kbId, d, q)).join("")}` : ""}
+          ${as.length ? `<div class="res-kind">Przepisy</div>${as.slice(0, 60).map((a) => artRow(kbId, a, q, known)).join("")}${as.length > 60 ? `<p class="res-more muted">Pokazano 60 z ${as.length} – doprecyzuj zapytanie.</p>` : ""}` : ""}
+          ${!cs.length && !ds.length && !as.length ? `<p class="muted" style="padding:12px 0">Brak wyników w tej ustawie. Spróbuj innego sformułowania albo <a href="#/slownik?q=${encodeURIComponent(q)}">szukaj we wszystkich ustawach</a>.</p>` : ""}
+        </section>
+        ${litHtml}`;
     };
     let t;
     document.getElementById("kq").addEventListener("input", () => { clearTimeout(t); t = setTimeout(render, 150); });
@@ -956,7 +1188,7 @@
     else viewOverview();
     document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("active", a.dataset.route === active));
     tooltip.hidden = true;
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
   const hs = document.getElementById("header-search");
   if (hs) hs.addEventListener("submit", (e) => {
