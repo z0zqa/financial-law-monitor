@@ -17,6 +17,12 @@
     const t = new Date(d);
     return isNaN(t) ? esc(d) : t.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
   };
+  const fmtD = (d) => {
+    if (!d) return "–";
+    const t = new Date(d);
+    return isNaN(t) ? esc(d) : t.toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
+  };
+  const TODAY = new Date().toISOString().slice(0, 10);
   const yearOf = (d) => (d ? parseInt(String(d).slice(0, 4), 10) : null);
   const isapUrl = (id) => `https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=${encodeURIComponent(id)}`;
   const eliText = (eli, fmt) => `${API}/eli/acts/${eli}/text.${fmt || "pdf"}`;
@@ -130,10 +136,10 @@
     const endYear = THIS_YEAR;
     const years = [];
     for (let y = startYear; y <= endYear; y++) years.push(y);
-    const palette = ["#9aa7b6", "#6f8bab", "var(--blue)"];
+    const palette = ["#c3cad3", "#97a3b2", "var(--navy-2)"];
     const series = history.map((h, i) => ({
       name: h.current ? "Obecna ustawa" : `Ustawa z ${h.eli.split("/")[1]} r.`,
-      color: h.current ? "var(--blue)" : palette[i % 2],
+      color: h.current ? "var(--navy-2)" : palette[i % 2],
       counts: years.map((y) => h.amend.filter((a) => a.year === y).length)
     }));
     const totals = years.map((_, i) => series.reduce((s, ser) => s + ser.counts[i], 0));
@@ -160,7 +166,7 @@
       const y = yearOf(h.inForce);
       if (!y || y < startYear) return;
       const x = pl + (y - startYear) * bw;
-      svg += `<line x1="${x}" x2="${x}" y1="${pt - 8}" y2="${pt + ih}" stroke="var(--ink-3)" stroke-dasharray="3 3"/>`;
+      svg += `<line x1="${x}" x2="${x}" y1="${pt - 8}" y2="${pt + ih}" stroke="var(--ink-3)" stroke-width=".8" stroke-dasharray="2 3"/>`;
     });
 
     years.forEach((y, i) => {
@@ -171,7 +177,7 @@
         const y0 = yScale(acc), y1 = yScale(acc + c);
         acc += c;
         const tip = `<b>${y}</b><br>${esc(s.name)}: ${c} ${c === 1 ? "akt zmieniający" : "akty/aktów zmieniających"}`;
-        svg += `<rect class="bar" x="${pl + i * bw + 1}" y="${y1}" width="${Math.max(bw - 2, 1)}" height="${y0 - y1}" rx="2" fill="${s.color}" data-tip="${esc(tip)}"/>`;
+        svg += `<rect class="bar" x="${pl + i * bw + 1}" y="${y1}" width="${Math.max(bw - 2, 1)}" height="${y0 - y1}" rx="0" fill="${s.color}" data-tip="${esc(tip)}"/>`;
       });
     });
 
@@ -180,15 +186,15 @@
       const y = yearOf(m.date);
       if (y < startYear || y > endYear) return;
       const x = pl + (y - startYear) * bw + bw / 2;
-      const col = m.impact === "high" ? "var(--accent)" : m.impact === "medium" ? "var(--amber)" : "var(--ink-3)";
+      const col = m.impact === "high" ? "var(--burgundy)" : m.impact === "medium" ? "var(--green)" : "var(--ink-3)";
       const tip = `<b>${esc(fmtDate(m.date))}</b><br>${esc(m.title)}`;
       svg += `<path d="M${x} ${pt - 22} l5 6 l-5 6 l-5 -6 z" fill="${col}" style="cursor:pointer" data-tip="${esc(tip)}" data-ms="${esc(m.date)}"/>`;
     });
     svg += `</svg>`;
 
     const legend = series.map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("") +
-      `<span><i style="background:var(--accent);transform:rotate(45deg)"></i>Kluczowa reforma</span>` +
-      `<span><i style="background:var(--amber);transform:rotate(45deg)"></i>Istotna zmiana</span>`;
+      `<span><i style="background:var(--burgundy);transform:rotate(45deg) scale(.8)"></i>Kluczowa reforma</span>` +
+      `<span><i style="background:var(--green);transform:rotate(45deg) scale(.8)"></i>Istotna zmiana</span>`;
     return `<div class="chart">${svg}</div><div class="legend">${legend}</div>`;
   }
 
@@ -203,27 +209,77 @@
   function viewOverview() {
     const all = LAWS.flatMap((l) => l.milestones.map((m) => ({ ...m, law: l })));
     const high = all.filter((m) => m.impact === "high").sort((a, b) => b.date.localeCompare(a.date));
-    const recent = all.filter((m) => yearOf(m.date) >= THIS_YEAR - 3).length;
+    const past = all.filter((m) => m.date <= TODAY).sort((a, b) => b.date.localeCompare(a.date));
+    const future = all.filter((m) => m.date > TODAY).sort((a, b) => a.date.localeCompare(b.date));
+    const pastHigh = high.filter((m) => m.date <= TODAY);
+    const cats = byCategory();
+    const feedItem = (m, cls) => `<li class="${cls || ""}"><span class="d">${fmtD(m.date)}</span><div><div class="t"><a href="#/ustawa/${m.law.id}">${esc(m.title)}</a></div><div class="m">${esc(m.law.short)} · <span class="impact ${m.impact}" style="margin:0">${{ high: "kluczowa", medium: "istotna", low: "techniczna" }[m.impact]}</span></div></div></li>`;
 
     app.innerHTML = `
-      <h1>Jak zmienia się polskie prawo finansowe</h1>
-      <p class="lead">Ustawy z obszaru finansów publicznych, podatków i rynku finansowego – od pierwotnego brzmienia, przez kolejne nowelizacje, do stanu obecnego. Liczby nowelizacji pochodzą z API Sejmu (ELI); opis tego, co się zmieniło, to opracowanie redakcyjne.</p>
-      <div class="kpis">
-        <div class="kpi"><b>${LAWS.length}</b><span>monitorowanych obszarów</span></div>
-        <div class="kpi"><b id="kpi-amend">…</b><span>aktów zmieniających (łącznie)</span></div>
-        <div class="kpi"><b>${all.length}</b><span>opisanych kamieni milowych</span></div>
-        <div class="kpi"><b>${recent}</b><span>reform z ostatnich 3 lat</span></div>
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">Przegląd</div>
+          <h1>Prawo finansowe <span class="dim">w liczbach</span></h1>
+          <p>${LAWS.length} ustaw w ${cats.size} obszarach – od pierwotnego brzmienia, przez kolejne nowelizacje, do stanu obecnego. Nowelizacje: API Sejmu (ELI); opis zmian: opracowanie redakcyjne.</p>
+        </div>
+        <div class="btns"><a class="btn" href="#/ustawy">Wszystkie ustawy</a><a class="btn" href="#/slownik">Słownik i przepisy</a></div>
       </div>
+      <div class="kpis">
+        <div class="kpi"><span>Monitorowane ustawy</span><b>${LAWS.length}<small>w ${cats.size} obszarach</small></b><em>${[...cats.keys()].join(" · ")}</em></div>
+        <div class="kpi"><span>Akty zmieniające łącznie</span><b id="kpi-amend">…</b><em id="kpi-amend-sub">z ustawami-poprzedniczkami</em></div>
+        <div class="kpi"><span>Nowelizacje w ${THIS_YEAR} r.</span><b id="kpi-year">…</b><em id="kpi-year-sub">&nbsp;</em></div>
+        <div class="kpi neg"><span>Kluczowe reformy</span><b>${high.length}</b><em>${pastHigh[0] ? `ostatnia: ${esc(pastHigh[0].law.short)} · ${fmtD(pastHigh[0].date)}` : ""}</em></div>
+        <div class="kpi pos"><span>Nadchodzące zmiany</span><b>${future.length}</b><em>${future[0] ? `najbliższa: ${esc(future[0].law.short)} · ${fmtD(future[0].date)}` : "brak zaplanowanych"}</em></div>
+        <div class="kpi"><span>Projekty finansowe w Sejmie</span><b id="kpi-procs">…</b><em id="kpi-procs-sub">w toku, ${TERM}. kadencja</em></div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h2>Ostatnie zmiany <span class="aside">wg daty wejścia w życie</span></h2>
+          <ul class="feed">${past.slice(0, 7).map((m) => feedItem(m)).join("")}</ul>
+        </div>
+        <div class="card">
+          <h2>Nadchodzące zmiany <span class="aside"><a href="#/sejm">prace w Sejmie →</a></span></h2>
+          <ul class="feed">${future.map((m) => feedItem(m, "future")).join("") || `<li><span class="d">–</span><div class="t muted">Brak zaplanowanych zmian w opracowaniu.</div></li>`}</ul>
+          <div class="cat-h" style="margin-top:12px">Projekty w toku – ostatnia aktywność</div>
+          <ul class="feed" id="up-procs"><li><span class="d">…</span><div class="t muted">Ładowanie z API Sejmu…</div></li></ul>
+        </div>
+        <div class="card">
+          <h2>Obszary <span class="aside">akty zmieniające</span></h2>
+          <ul class="bars" id="cat-bars">${[...cats].map(([c, ls]) => `<li><span class="lbl">${esc(c)}<span class="sub">${ls.length} ${ls.length === 1 ? "ustawa" : ls.length < 5 ? "ustawy" : "ustaw"}</span></span><span class="track"><span class="fill" style="width:0"></span></span><span class="v">…</span></li>`).join("")}</ul>
+          <div class="cat-h" style="margin-top:14px">Najczęściej zmieniane</div>
+          <ul class="bars alt" id="top-laws"><li><span class="lbl muted">…</span><span></span><span></span></li></ul>
+        </div>
+      </div>
+
       <div class="card">
-        <h2>Mapa intensywności zmian</h2>
-        <p class="muted small">Liczba aktów zmieniających w danym roku (według roku ogłoszenia aktu zmieniającego), łącznie z ustawami-poprzedniczkami. Im ciemniejsze pole, tym więcej nowelizacji.</p>
+        <h2>Mapa intensywności zmian <span class="aside">akty zmieniające rocznie, łącznie z ustawami-poprzedniczkami</span></h2>
         <div id="heat"><div class="skeleton"></div></div>
       </div>
       <div class="card">
-        <h2>Najważniejsze reformy – oś czasu</h2>
+        <h2>Kluczowe reformy – oś czasu <span class="aside">${high.length} reform · „było” → „jest”</span></h2>
         <ol class="timeline">${high.map((m) => tlItem(m, true)).join("")}</ol>
       </div>`;
     renderHeatmap();
+    renderOverviewProcs();
+  }
+
+  async function renderOverviewProcs() {
+    const list = document.getElementById("up-procs");
+    let procs;
+    try { procs = await getJSON(`/sejm/term${TERM}/processes?limit=5000`); } catch (_) { procs = null; }
+    if (!document.body.contains(list)) return;
+    if (!Array.isArray(procs)) {
+      list.innerHTML = `<li><span class="d">–</span><div class="t muted">Brak połączenia z API Sejmu.</div></li>`;
+      document.getElementById("kpi-procs").textContent = "–";
+      return;
+    }
+    const cats = window.PROCESS_CATEGORIES || [];
+    const fin = procs.map((p) => ({ ...p, cat: cats.find((c) => c.re.test(p.title || "")) })).filter((p) => p.cat);
+    const open = fin.filter((p) => p.passed !== true).sort((a, b) => String(b.changeDate || b.processStartDate).localeCompare(String(a.changeDate || a.processStartDate)));
+    document.getElementById("kpi-procs").textContent = open.length.toLocaleString("pl-PL");
+    document.getElementById("kpi-procs-sub").textContent = `w toku · ${fin.length} finansowych w ${TERM}. kadencji`;
+    list.innerHTML = open.slice(0, 5).map((p) => `<li><span class="d">${fmtD(p.changeDate || p.processStartDate)}</span><div><div class="t"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc((p.title || "").length > 120 ? p.title.slice(0, 118) + "…" : p.title)}</a></div><div class="m">${esc(p.cat.name)} · druk nr ${esc(p.number)}</div></div></li>`).join("") || `<li><span class="d">–</span><div class="t muted">Brak projektów w toku.</div></li>`;
   }
 
   async function renderHeatmap() {
@@ -244,10 +300,11 @@
     });
     LAWS.forEach((l) => l.lineage.concat([l.current]).forEach((a) => (min = Math.min(min, +a.eli.split("/")[1]))));
     document.getElementById("kpi-amend").textContent = total.toLocaleString("pl-PL");
+    renderOverviewBars(rows, min);
     const max = Math.max(1, ...rows.flatMap((r) => Object.values(r)));
     const years = [];
     for (let y = min; y <= THIS_YEAR; y++) years.push(y);
-    const shade = (v) => (v ? `color-mix(in srgb, var(--accent) ${Math.round(18 + (v / max) * 82)}%, var(--surface))` : "");
+    const shade = (v) => (v ? `color-mix(in srgb, var(--navy-2) ${Math.round(14 + (v / max) * 86)}%, var(--surface))` : "");
     let html = `<div class="heat"><table><thead><tr><th></th>${years.map((y) => `<th class="col">${y}</th>`).join("")}</tr></thead><tbody>`;
     LAWS.forEach((l, i) => {
       html += `<tr><th class="row"><a href="#/ustawa/${l.id}">${esc(l.short)}</a></th>`;
@@ -258,9 +315,31 @@
       });
       html += `</tr>`;
     });
-    html += `</tbody></table></div><div class="scale">mniej ${[0.15, 0.4, 0.7, 1].map((f) => `<i style="background:${shade(Math.ceil(f * max))}"></i>`).join("")} więcej (max ${max} w roku)</div>`;
+    html += `</tbody></table></div><div class="scale">mniej <i style="background:var(--line-2)"></i>${[0.15, 0.4, 0.7, 1].map((f) => `<i style="background:${shade(Math.ceil(f * max))}"></i>`).join("")} więcej (max ${max} w roku)</div>`;
     el.innerHTML = html;
     bindTips(el);
+  }
+
+  function renderOverviewBars(rows, min) {
+    const sum = (r) => Object.values(r).reduce((a, b) => a + b, 0);
+    const yr = rows.reduce((a, r) => a + (r[THIS_YEAR] || 0), 0);
+    const prev = rows.reduce((a, r) => a + (r[THIS_YEAR - 1] || 0), 0);
+    const ky = document.getElementById("kpi-year");
+    if (ky) {
+      ky.textContent = yr;
+      document.getElementById("kpi-year-sub").textContent = `${THIS_YEAR - 1} r.: ${prev} · od ${min} r.`;
+    }
+    const catTotals = [...byCategory()].map(([c, ls]) => [c, ls.reduce((a, l) => a + sum(rows[LAWS.indexOf(l)]), 0)]);
+    const cmax = Math.max(1, ...catTotals.map(([, v]) => v));
+    const bars = document.getElementById("cat-bars");
+    if (bars) bars.querySelectorAll("li").forEach((li, i) => {
+      li.querySelector(".fill").style.width = `${(catTotals[i][1] / cmax) * 100}%`;
+      li.querySelector(".v").textContent = catTotals[i][1].toLocaleString("pl-PL");
+    });
+    const top = LAWS.map((l, i) => [l, sum(rows[i])]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const tmax = Math.max(1, top[0] ? top[0][1] : 1);
+    const tl = document.getElementById("top-laws");
+    if (tl) tl.innerHTML = top.map(([l, v]) => `<li><span class="lbl"><a href="#/ustawa/${l.id}">${esc(l.short)}</a></span><span class="track"><span class="fill" style="width:${(v / tmax) * 100}%"></span></span><span class="v">${v}</span></li>`).join("");
   }
 
   function offlineNote() {
@@ -269,7 +348,7 @@
 
   function tlItem(m, withLaw) {
     return `<li class="tl-item ${m.impact}" id="ms-${esc(m.date)}">
-      <div class="tl-date">${fmtDate(m.date)}${withLaw ? ` · <a href="#/ustawa/${m.law.id}">${esc(m.law.short)}</a>` : ""}<span class="impact ${m.impact}">${{ high: "kluczowa", medium: "istotna", low: "techniczna" }[m.impact]}</span></div>
+      <div class="tl-date">${fmtD(m.date)}${withLaw ? `<a href="#/ustawa/${m.law.id}">${esc(m.law.short)}</a>` : ""}<span class="impact ${m.impact}">${{ high: "kluczowa", medium: "istotna", low: "techniczna" }[m.impact]}</span></div>
       <div class="tl-title">${esc(m.title)}</div>
       <div class="diff">
         <div class="before"><span class="lbl">Było</span>${esc(m.before)}</div>
@@ -299,53 +378,55 @@
       <div class="laws-layout">
         ${lawList(law.id)}
         <div>
-          <div class="card">
+          <div class="card doc-head">
             <div class="law-head">
               <div>
-                <span class="tag">${esc(law.category)}</span>
-                <h1 style="margin-top:8px">${esc(law.name)}</h1>
+                <div class="eyebrow">Akt prawny · ${esc(law.category)}</div>
+                <h1>${esc(law.name)}</h1>
+                <p class="doc-title">${esc(c.title)}</p>
               </div>
               <div class="btns">
-                <a class="btn" href="${isapUrl(c.isap)}" target="_blank" rel="noopener">ISAP ↗</a>
-                <a class="btn" href="${eliText(c.eli, "pdf")}" target="_blank" rel="noopener">Tekst pierwotny (PDF) ↗</a>
+                <a class="btn" href="#/slownik/${law.id}">Słownik i przepisy</a>
                 <a class="btn" id="btn-uniform" href="#" hidden target="_blank" rel="noopener">Tekst jednolity ↗</a>
-                <a class="btn" href="#/slownik/${law.id}">Słownik i przepisy →</a>
+                <a class="btn" href="${eliText(c.eli, "pdf")}" target="_blank" rel="noopener">Tekst pierwotny ↗</a>
+                <a class="btn" href="${isapUrl(c.isap)}" target="_blank" rel="noopener">ISAP ↗</a>
               </div>
             </div>
-            <div class="law-meta">
-              <span>${esc(c.title)}</span>
-              <span>${esc(c.ref)}</span>
-              <span>W życie: ${fmtDate(c.inForce)}</span>
-              <span id="law-status"></span>
-            </div>
-            ${law.lineage.length ? `<h3>Genealogia regulacji</h3><div class="lineage">${lineageHtml}</div>` : ""}
+            <dl class="meta-grid">
+              <div><dt>Publikacja</dt><dd>${esc(c.ref)}</dd></div>
+              <div><dt>ELI</dt><dd>${esc(c.eli)}</dd></div>
+              <div><dt>Wejście w życie</dt><dd>${fmtD(c.inForce)}</dd></div>
+              <div><dt>Status</dt><dd id="law-status">…</dd></div>
+              <div><dt>Nowelizacje</dt><dd id="law-amend">…</dd></div>
+              <div><dt>Ostatni akt zmieniający</dt><dd id="law-last">…</dd></div>
+            </dl>
+            ${law.lineage.length ? `<h2>Genealogia regulacji <span class="aside">${law.lineage.length + 1} kolejne ustawy</span></h2><div class="lineage">${lineageHtml}</div>` : ""}
           </div>
 
-          <div class="card summary-box">
-            <h2>Co się naprawdę zmieniło – w skrócie</h2>
-            <p class="muted small">Najważniejsze różnice między stanem pierwotnym a obecnym.</p>
-            <ol>${law.keyChanges.map((k) => `<li>${esc(k)}</li>`).join("")}</ol>
+          <div class="card">
+            <h2>Wykres zmian <span class="aside">akty zmieniające rocznie · romb = opisana reforma (kliknij)</span></h2>
+            <div id="chart"><div class="skeleton"></div></div>
+            <div id="chart-stats" class="kpis compact"></div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:16px">
+            <div class="card summary-box">
+              <h2>Co się naprawdę zmieniło <span class="aside">stan pierwotny → obecny</span></h2>
+              <ol>${law.keyChanges.map((k) => `<li>${esc(k)}</li>`).join("")}</ol>
+            </div>
+            <div class="card">
+              <h2>Punkt wyjścia: stan pierwotny <span class="aside">${fmtD(c.inForce)}</span></h2>
+              <p>${esc(law.original.lead)}</p>
+              <ul class="points">${law.original.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Historia zmian <span class="aside">${ms.length} kamieni milowych · − było / + jest</span></h2>
+            <ol class="timeline">${ms.map((m) => tlItem(m, false)).join("")}</ol>
           </div>
 
           <div id="lit-card"></div>
-
-          <div class="card">
-            <h2>Punkt wyjścia: stan pierwotny</h2>
-            <p>${esc(law.original.lead)}</p>
-            <ul class="points">${law.original.points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
-          </div>
-
-          <div class="card">
-            <h2>Wykres zmian</h2>
-            <p class="muted small">Liczba aktów zmieniających ogłoszonych w danym roku (API Sejmu, ELI). Romby oznaczają opisane niżej reformy – kliknij, aby przejść do opisu. Przerywana linia: wejście w życie nowej ustawy.</p>
-            <div id="chart"><div class="skeleton"></div></div>
-            <div id="chart-stats" class="law-meta" style="margin-top:12px"></div>
-          </div>
-
-          <div class="card">
-            <h2>Jak to się zmieniało – kamienie milowe</h2>
-            <ol class="timeline">${ms.map((m) => tlItem(m, false)).join("")}</ol>
-          </div>
 
           <div class="card">
             <h2>Akty zmieniające i teksty jednolite</h2>
@@ -403,16 +484,20 @@
     const peak = Object.entries(perYear).sort((a, b) => b[1] - a[1])[0];
     const last5 = allAmend.filter((a) => a.year > THIS_YEAR - 5).length;
     document.getElementById("chart-stats").innerHTML = `
-      <span><b>${cur.amend.length}</b> nowelizacji obecnej ustawy</span>
-      <span><b>${allAmend.length}</b> łącznie z poprzedniczkami</span>
-      ${peak ? `<span>Najwięcej zmian: <b>${peak[0]}</b> (${peak[1]})</span>` : ""}
-      <span><b>${last5}</b> w ostatnich 5 latach</span>
-      <span><b>${cur.uniform.length}</b> tekstów jednolitych</span>`;
+      <div class="kpi"><span>Nowelizacje obecnej ustawy</span><b>${cur.amend.length}</b></div>
+      <div class="kpi"><span>Łącznie z poprzedniczkami</span><b>${allAmend.length}</b></div>
+      <div class="kpi"><span>Rok z największą liczbą zmian</span><b>${peak ? peak[0] : "–"}${peak ? `<small>${peak[1]} aktów</small>` : ""}</b></div>
+      <div class="kpi"><span>Ostatnie 5 lat</span><b>${last5}</b></div>
+      <div class="kpi"><span>Teksty jednolite</span><b>${cur.uniform.length}</b></div>`;
 
     if (cur.act) {
       const a = cur.act;
-      document.getElementById("law-status").innerHTML = a.status ? `Status: <b>${esc(a.status)}</b>` : "";
+      const cls = /uchyl|wygas/i.test(a.status || "") ? "off" : "ok";
+      document.getElementById("law-status").innerHTML = a.status ? `<span class="status ${cls}">${esc(a.status)}</span>` : "–";
     }
+    document.getElementById("law-amend").textContent = `${cur.amend.length}${allAmend.length > cur.amend.length ? ` (łącznie ${allAmend.length})` : ""}`;
+    const lastAm = cur.amend[cur.amend.length - 1];
+    document.getElementById("law-last").textContent = lastAm ? `${lastAm.id.replace(/\//g, " ")}` : "–";
     const lastUniform = cur.uniform[cur.uniform.length - 1];
     if (lastUniform) {
       const b = document.getElementById("btn-uniform");
@@ -444,8 +529,11 @@
 
   async function viewSejm() {
     app.innerHTML = `
-      <h1>Prace w Sejmie – co się teraz zmienia</h1>
-      <p class="lead">Procesy legislacyjne ${TERM}. kadencji Sejmu dotyczące finansów, podatków, budżetu i rynku finansowego, wyfiltrowane z API Sejmu. Kliknij, aby zobaczyć przebieg procesu na stronie Sejmu.</p>
+      <div class="page-head"><div>
+        <div class="eyebrow">Prace w Sejmie · ${TERM}. kadencja</div>
+        <h1>Co się teraz zmienia</h1>
+        <p>Procesy legislacyjne dotyczące finansów, podatków, budżetu i rynku finansowego, wyfiltrowane z API Sejmu. Tytuł prowadzi do przebiegu procesu na stronie Sejmu.</p>
+      </div></div>
       <div class="card">
         <div class="search-row">
           <input type="search" id="proc-q" placeholder="Filtruj, np. VAT, KSeF, budżet, kryptoaktywa…" aria-label="Filtruj procesy">
@@ -481,7 +569,7 @@
         list.slice(0, 150).map((p) => `
           <div class="proc">
             <a class="proc-title" href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.title)}</a>
-            <div class="proc-meta"><span class="tag">${esc(p.cat.name)}</span> Druk nr ${esc(p.number)} · wpłynął ${fmtDate(p.processStartDate || p.documentDate)}${p.changeDate ? ` · ostatnia zmiana ${fmtDate(p.changeDate)}` : ""}${p.documentType ? ` · ${esc(p.documentType)}` : ""}${p.passed === true ? " · <b>uchwalony</b>" : ""}${p.ELI ? ` · <a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : ""}</div>
+            <div class="proc-meta"><span class="tag">${esc(p.cat.name)}</span> Druk nr ${esc(p.number)} · wpłynął ${fmtDate(p.processStartDate || p.documentDate)}${p.changeDate ? ` · ostatnia zmiana ${fmtDate(p.changeDate)}` : ""}${p.documentType ? ` · ${esc(p.documentType)}` : ""}${p.passed === true ? ` · <span class="status ok">uchwalony</span>` : ` · <span class="status">w toku</span>`}${p.ELI ? ` · <a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : ""}</div>
           </div>`).join("");
     };
     document.getElementById("proc-q").addEventListener("input", render);
@@ -491,8 +579,11 @@
 
   function viewSearch() {
     app.innerHTML = `
-      <h1>Szukaj dowolnego aktu</h1>
-      <p class="lead">Przeszukaj Dziennik Ustaw po tytule (API ELI). Przydatne, aby dodać kolejne ustawy finansowe do analizy.</p>
+      <div class="page-head"><div>
+        <div class="eyebrow">Szukaj aktu · Dziennik Ustaw</div>
+        <h1>Wyszukiwarka aktów prawnych</h1>
+        <p>Przeszukaj Dziennik Ustaw po tytule (API ELI) – np. aby dodać kolejne ustawy finansowe do analizy.</p>
+      </div></div>
       <div class="card">
         <form class="search-row" id="sform">
           <input type="search" id="sq" placeholder="np. rachunkowości, kryptoaktywów, BFG" required aria-label="Tytuł aktu">
@@ -524,7 +615,10 @@
 
   function viewMethod() {
     app.innerHTML = `
-      <h1>Metodologia i źródła</h1>
+      <div class="page-head"><div>
+        <div class="eyebrow">Metodologia</div>
+        <h1>Źródła danych i ograniczenia</h1>
+      </div></div>
       <div class="card">
         <h2>Dwie warstwy danych</h2>
         <p><b>1. Dane z API Sejmu (na żywo).</b> Dla każdej ustawy strona pobiera z <code>api.sejm.gov.pl/eli/acts/…</code> listę aktów zmieniających i tekstów jednolitych. Wykresy liczą akty zmieniające według roku ich ogłoszenia (z identyfikatora ELI, np. <code>DU/2023/1270</code>). Panel „Prace w Sejmie” korzysta z <code>/sejm/term${TERM}/processes</code> i filtruje procesy słowami kluczowymi.</p>
@@ -693,9 +787,17 @@
   async function viewGlossaryAll(index, opts) {
     const totals = index.reduce((a, x) => ({ art: a.art + x.articles, def: a.def + x.definitions, poj: a.poj + x.concepts }), { art: 0, def: 0, poj: 0 });
     app.innerHTML = `
-      <h1>Słownik pojęć i wyszukiwarka przepisów</h1>
-      <p class="lead">Baza wiedzy z aktualnych tekstów ujednoliconych ${index.length} ustaw: ${totals.art.toLocaleString("pl-PL")} artykułów, ${totals.def} definicji ustawowych i ${totals.poj} pojęć z objaśnieniami. Wpisz pojęcie lub pytanie, np. „limit długu gminy”, „marża VAT”, „ulga na dzieci”, „tajemnica bankowa”.</p>
-      <div class="search-row">${kbPicker(index, "all")}</div>
+      <div class="page-head"><div>
+        <div class="eyebrow">Słownik · baza wiedzy</div>
+        <h1>Pojęcia i przepisy <span class="dim">wszystkich ustaw</span></h1>
+        <p>Aktualne teksty ujednolicone. Wpisz pojęcie lub pytanie, np. „limit długu gminy”, „marża VAT”, „ulga na dzieci”, „tajemnica bankowa”.</p>
+      </div><div class="search-row" style="margin:0">${kbPicker(index, "all")}</div></div>
+      <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+        <div class="kpi"><span>Ustawy</span><b>${index.length}</b></div>
+        <div class="kpi"><span>Artykuły</span><b>${totals.art.toLocaleString("pl-PL")}</b></div>
+        <div class="kpi"><span>Definicje ustawowe</span><b>${totals.def.toLocaleString("pl-PL")}</b></div>
+        <div class="kpi pos"><span>Pojęcia z objaśnieniami</span><b>${totals.poj}</b></div>
+      </div>
       <div class="card">
         <div class="search-row"><input type="search" id="kq" placeholder="Szukaj we wszystkich ustawach…" aria-label="Szukaj we wszystkich ustawach" autofocus></div>
         <div id="kres"></div>
@@ -707,7 +809,7 @@
       const q = input.value.trim();
       const out = document.getElementById("kres");
       if (!q) {
-        out.innerHTML = `<table><thead><tr><th>Ustawa</th><th>Źródło</th><th>Artykuły</th><th>Definicje</th><th>Pojęcia</th></tr></thead><tbody>${index.map((x) => `<tr><td><a href="#/slownik/${x.id}">${esc(x.name)}</a></td><td class="small">${esc(x.source)}</td><td class="num">${x.articles}</td><td class="num">${x.definitions}</td><td class="num">${x.concepts || "–"}</td></tr>`).join("")}</tbody></table>`;
+        out.innerHTML = `<table><thead><tr><th>Ustawa</th><th>Źródło</th><th class="r">Artykuły</th><th class="r">Definicje</th><th class="r">Pojęcia</th></tr></thead><tbody>${index.map((x) => `<tr><td><a href="#/slownik/${x.id}">${esc(x.name)}</a></td><td class="small">${esc(x.source)}</td><td class="r">${x.articles}</td><td class="r">${x.definitions}</td><td class="r">${x.concepts || "–"}</td></tr>`).join("")}</tbody></table>`;
         return;
       }
       out.innerHTML = `<div class="skeleton" style="height:120px"></div>`;
@@ -718,7 +820,7 @@
         ...lits.map((lit) => ({ lit, ...searchLit(lit, q) })).filter((r) => r.pages.length + r.terms.length + r.chapters.length),
       ].sort((a, b) => b.best - a.best);
       out.innerHTML = res.length ? res.map((r) => {
-        if (r.lit) return `<div class="kb-group lit-group"><div class="law-head"><h3 style="margin:0">📖 ${esc(r.lit.title)}</h3><span class="tag">Literatura${r.lit.text_policy === "quotes_only" ? " · tylko hasła i cytaty" : ` · ${r.pages.length} str.`}</span></div><p class="muted small">${esc(r.lit.publisher)}, ${r.lit.year} · ${litLicense(r.lit)}</p>${litResultsHtml(r.lit, q, r, 3)}</div>`;
+        if (r.lit) return `<div class="kb-group lit-group"><div class="law-head"><h3 style="margin:0">${esc(r.lit.title)}</h3><span class="tag">Literatura${r.lit.text_policy === "quotes_only" ? " · tylko hasła i cytaty" : ` · ${r.pages.length} str.`}</span></div><p class="muted small">${esc(r.lit.publisher)}, ${r.lit.year} · ${litLicense(r.lit)}</p>${litResultsHtml(r.lit, q, r, 3)}</div>`;
         const { kb, cs, ds, as } = r;
         const known = new Set(kb.articles.map((a) => a.art));
         return `<div class="kb-group">
@@ -759,9 +861,9 @@
       const concepts = kb.concepts.filter((c) => c.provisions.some((p) => p.art === a.art));
       const citedBy = kb.articles.filter((x) => x.art !== a.art && new RegExp(`\\bart\\. ${a.art.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(x.text)).map((x) => x.art);
       app.innerHTML = `
-        <p><a href="#/slownik/${kbId}">← Słownik: ${esc(kb.name)}</a></p>
-        <div class="card">
-          <div class="law-head"><div><span class="tag">${esc(a.dzial)}</span> ${a.rozdzial ? `<span class="tag">${esc(a.rozdzial)}</span>` : ""}<h1 style="margin-top:8px">Art. ${esc(a.art)}</h1></div>
+        <p class="small"><a href="#/slownik/${kbId}">← Słownik: ${esc(kb.name)}</a></p>
+        <div class="card doc-head">
+          <div class="law-head"><div><div class="eyebrow">${esc(kb.name)} · ${esc(kb.source)}</div><h1>Art. ${esc(a.art)}</h1><p class="doc-title">${esc(a.dzial)}${a.rozdzial ? ` · ${esc(a.rozdzial)}` : ""}</p></div>
           <div class="btns">${prev ? `<a class="btn" href="#/slownik/${kbId}/art/${prev.art}">← art. ${prev.art}</a>` : ""}${next ? `<a class="btn" href="#/slownik/${kbId}/art/${next.art}">art. ${next.art} →</a>` : ""}</div></div>
           <div class="legal">${fmtLegal(a.text, kbId, known)}</div>
           ${concepts.length ? `<h3>Pojęcia zdefiniowane w tym artykule</h3><div class="chips">${concepts.map((c) => `<a class="chip" href="#/slownik/${kbId}/pojecie/${encodeURIComponent(c.term)}">${esc(c.term)}</a>`).join("")}</div>` : ""}
@@ -795,9 +897,11 @@
 
     const cats = [...new Set(kb.concepts.map((c) => c.cat))];
     app.innerHTML = `
-      <h1>Słownik: ${esc(kb.name)}</h1>
-      <p class="lead">${kb.concepts.length ? "Objaśnienia najważniejszych pojęć z brzmieniem przepisów oraz pełnotekstowe" : "Definicje ustawowe i pełnotekstowe"} przeszukiwanie całej ustawy. Wpisz pojęcie albo pytanie, np. „limit długu gminy”, „dotacja zwrot”, „art. 243”.</p>
-      <div class="search-row">${kbPicker(index, kbId)}</div>
+      <div class="page-head"><div>
+        <div class="eyebrow">Słownik · ustawa</div>
+        <h1>${esc(kb.name)}</h1>
+        <p>${kb.concepts.length ? "Objaśnienia najważniejszych pojęć z brzmieniem przepisów oraz pełnotekstowe" : "Definicje ustawowe i pełnotekstowe"} przeszukiwanie całej ustawy. Np. „limit długu gminy”, „dotacja zwrot”, „art. 243”.</p>
+      </div><div class="search-row" style="margin:0">${kbPicker(index, kbId)}</div></div>
       ${meta}
       <div class="card">
         <div class="search-row">
@@ -854,6 +958,12 @@
     tooltip.hidden = true;
     window.scrollTo(0, 0);
   }
+  const hs = document.getElementById("header-search");
+  if (hs) hs.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = document.getElementById("header-q").value.trim();
+    location.hash = `#/slownik${q ? "?q=" + encodeURIComponent(q) : ""}`;
+  });
   window.addEventListener("hashchange", route);
   route();
   // sprawdzenie połączenia z API niezależnie od otwartej zakładki (ustawia znacznik statusu)

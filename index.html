@@ -4,25 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Monitor prawa finansowego – Polska</title>
-  <meta name="description" content="Analiza zmian w polskim prawie finansowym: finanse publiczne, podatki, rynek finansowy. Dane z API Sejmu RP (ELI).">
+  <meta name="description" content="Analiza zmian w polskim prawie finansowym: finanse publiczne, podatki, rynek finansowy i kapitałowy. Dane z API Sejmu RP (ELI).">
+  <meta name="theme-color" content="#172337">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="#/">
-        <span class="brand-mark" aria-hidden="true">§</span>
-        <span>
-          <strong>Monitor prawa finansowego</strong>
-          <small>Finanse publiczne · podatki · rynek finansowy</small>
-        </span>
+        <span class="brand-name"><span>Monitor</span> prawa finansowego</span>
+        <span class="brand-sub">Ewolucja polskiego prawa finansowego · dane Sejmu RP</span>
       </a>
-      <span id="source-status" class="pill pill-wait" title="Źródło danych">Łączenie z API Sejmu…</span>
+      <div class="header-tools">
+        <form class="header-search" id="header-search" role="search">
+          <input type="search" id="header-q" placeholder="Szukaj pojęcia lub przepisu…" aria-label="Szukaj w słowniku i ustawach">
+        </form>
+        <span id="source-status" class="pill pill-wait" title="Źródło danych">Łączenie z API Sejmu…</span>
+      </div>
     </div>
     <nav class="wrap tabs" aria-label="Sekcje">
       <a href="#/" data-route="overview">Przegląd</a>
       <a href="#/ustawy" data-route="laws">Ustawy</a>
       <a href="#/slownik" data-route="glossary">Słownik</a>
+      <span class="sep" aria-hidden="true"></span>
       <a href="#/sejm" data-route="sejm">Prace w Sejmie</a>
       <a href="#/szukaj" data-route="search">Szukaj aktu</a>
       <a href="#/metodologia" data-route="method">Metodologia</a>
@@ -33,9 +40,11 @@
 
   <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 
-  <footer class="site-footer wrap">
-    Dane o aktach i nowelizacjach: <a href="https://api.sejm.gov.pl" target="_blank" rel="noopener">API Sejmu RP</a> (ELI, ISAP).
-    Opisy zmian to opracowanie redakcyjne o charakterze informacyjnym – nie stanowią porady prawnej. Wiążący jest tekst ogłoszony w Dzienniku Ustaw.
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Monitor prawa finansowego · dane: <a href="https://api.sejm.gov.pl" target="_blank" rel="noopener">API Sejmu RP</a> (ELI, ISAP)</span>
+      <span>Opisy zmian mają charakter informacyjny – wiążący jest tekst ogłoszony w Dzienniku Ustaw.</span>
+    </div>
   </footer>
 
   <script src="data/laws.js"></script>
