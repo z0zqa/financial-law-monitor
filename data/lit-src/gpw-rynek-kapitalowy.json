@@ -1,0 +1,29 @@
+{
+ "id": "gpw-rynek-kapitalowy",
+ "title": "Giełda Papierów Wartościowych i rynek kapitałowy",
+ "subtitle": "Publikacja kursu e-learningowego FERK i FPAKE pod patronatem KNF i GPW",
+ "edition": "",
+ "editors": "M. Kachniewski, B. Majewski, P. Wasilewski (red.)",
+ "publisher": "Fundacja Edukacji Rynku Kapitałowego i Fundacja Promocji i Akredytacji Kierunków Ekonomicznych, Warszawa",
+ "year": 2008,
+ "doi": "",
+ "url": "https://www.uniwersytet-dzieciecy.pl/files/seminarium/Rynek_kapitalowy.pdf",
+ "license": "© FERK i FPAKE – publikacja bezpłatnie dostępna online; wykorzystano wyłącznie krótkie cytaty (prawo cytatu, art. 29 ustawy o prawie autorskim)",
+ "licenseUrl": "",
+ "citation": "M. Kachniewski, B. Majewski, P. Wasilewski (red.), Giełda Papierów Wartościowych i rynek kapitałowy, FERK i FPAKE, Warszawa 2008, ISBN 83-922607-9-1",
+ "legal_state_note": "Stan prawny i rynkowy z 2008 r. – sprzed MiFID II, MAR, rozporządzenia prospektowego 2017/1129, reformy wezwań (2022) i dematerializacji obligacji (2019).",
+ "text_policy": "quotes_only",
+ "page_offset": 0,
+ "toc_pdf_pages": [
+  3,
+  3
+ ],
+ "glossary_pdf_pages": [
+  175,
+  189
+ ],
+ "index_pdf_pages": null,
+ "content_first_page": 7,
+ "content_last_page": 174,
+ "max_refs_per_concept": 3
+}

@@ -1,0 +1,115 @@
+{
+ "_info": "Kuratorowany słownik pojęć – objaśnienia redakcyjne; brzmienie przepisów dołącza scripts/build_glossary.py.",
+ "concepts": [
+  {
+   "term": "Instrument finansowy",
+   "cat": "Pojęcia rynku kapitałowego",
+   "refs": [
+    "2"
+   ],
+   "aliases": [
+    "instrumenty finansowe"
+   ],
+   "plain": "Najszersza kategoria ustawy: papiery wartościowe oraz instrumenty niebędące papierami wartościowymi – tytuły uczestnictwa w funduszach, instrumenty rynku pieniężnego i instrumenty pochodne (opcje, kontrakty terminowe, swapy, umowy forward). Od tego, czy coś jest instrumentem finansowym, zależy, czy obrót nim podlega rygorom ustawy i nadzorowi KNF."
+  },
+  {
+   "term": "Papier wartościowy",
+   "cat": "Pojęcia rynku kapitałowego",
+   "refs": [
+    "3 pkt 1"
+   ],
+   "aliases": [
+    "papiery wartościowe"
+   ],
+   "plain": "Ustawowy katalog (art. 3 pkt 1) obejmuje m.in. akcje i prawa poboru oraz inne zbywalne papiery udziałowe i dłużne. Ten zamknięty katalog przesądza, co może być przedmiotem oferty publicznej i obrotu na giełdzie."
+  },
+  {
+   "term": "Instrumenty pochodne",
+   "cat": "Pojęcia rynku kapitałowego",
+   "refs": [
+    "3 pkt 28a"
+   ],
+   "aliases": [
+    "derywaty",
+    "opcje",
+    "kontrakty terminowe",
+    "swap"
+   ],
+   "plain": "Opcje, kontrakty terminowe, swapy, umowy forward i inne prawa majątkowe, których cena lub wartość zależy od ceny lub wartości innego instrumentu (bazowego). Służą do zabezpieczania ryzyka, ale też do spekulacji z dźwignią."
+  },
+  {
+   "term": "Firma inwestycyjna",
+   "cat": "Uczestnicy rynku",
+   "refs": [
+    "3 pkt 33"
+   ],
+   "aliases": [
+    "dom maklerski",
+    "biuro maklerskie"
+   ],
+   "plain": "Podmiot uprawniony do świadczenia usług inwestycyjnych: dom maklerski, bank prowadzący działalność maklerską albo zagraniczna firma inwestycyjna działająca w Polsce."
+  },
+  {
+   "term": "Działalność maklerska",
+   "cat": "Uczestnicy rynku",
+   "refs": [
+    "69"
+   ],
+   "aliases": [
+    "usługi inwestycyjne",
+    "zezwolenie KNF"
+   ],
+   "plain": "Przyjmowanie i przekazywanie zleceń, wykonywanie ich na rachunek klienta, zarządzanie portfelem, doradztwo inwestycyjne i inne czynności wymienione w ustawie. Wymaga zezwolenia Komisji Nadzoru Finansowego."
+  },
+  {
+   "term": "Rynek regulowany",
+   "cat": "Infrastruktura rynku",
+   "refs": [
+    "14"
+   ],
+   "aliases": [
+    "giełda",
+    "rynek giełdowy"
+   ],
+   "plain": "Działający w sposób stały wielostronny system zawierania transakcji instrumentami dopuszczonymi do obrotu, zapewniający inwestorom powszechny i równy dostęp do informacji rynkowej w tym samym czasie. W Polsce to przede wszystkim rynek główny GPW."
+  },
+  {
+   "term": "System obrotu: rynek regulowany, ASO i OTF",
+   "cat": "Infrastruktura rynku",
+   "refs": [
+    "3 pkt 9a"
+   ],
+   "aliases": [
+    "alternatywny system obrotu",
+    "ASO",
+    "OTF",
+    "system obrotu"
+   ],
+   "plain": "Ustawa wyróżnia trzy rodzaje systemów obrotu: rynek regulowany, alternatywny system obrotu (ASO – o łagodniejszych wymogach, np. NewConnect) i zorganizowaną platformę obrotu (OTF) wprowadzoną wraz z MiFID II."
+  },
+  {
+   "term": "Informacja poufna",
+   "cat": "Pojęcia rynku kapitałowego",
+   "refs": [
+    "3 pkt 52"
+   ],
+   "aliases": [
+    "insider trading",
+    "MAR"
+   ],
+   "plain": "Definicja pochodzi wprost z unijnego rozporządzenia MAR (596/2014, art. 7): to precyzyjna, niepublikowana informacja, która po upublicznieniu mogłaby istotnie wpłynąć na cenę instrumentu. Wykorzystywanie jej w obrocie jest zakazane."
+  },
+  {
+   "term": "Dematerializacja akcji",
+   "cat": "Infrastruktura rynku",
+   "refs": [
+    "6a"
+   ],
+   "aliases": [
+    "rejestr akcjonariuszy",
+    "dematerializacja"
+   ],
+   "plain": "Akcje są dziś zapisami elektronicznymi, a nie dokumentami. Akcje spółek niepublicznych ujmuje się w rejestrze akcjonariuszy (KSH); gdy trafiają do depozytu papierów wartościowych, zapisy w rejestrze uzyskują znaczenie zapisów na rachunkach papierów wartościowych."
+  }
+ ]
+}

@@ -63,15 +63,6 @@
   "definitions": 99
  },
  {
-  "id": "oif",
-  "name": "Obrót instrumentami finansowymi",
-  "source": "t.j. Dz.U. z 2024 r. poz. 722 ze zm. (stan na 2026-10-08)",
-  "eli": "DU/2005/1538",
-  "articles": 564,
-  "concepts": 0,
-  "definitions": 212
- },
- {
   "id": "ppk",
   "name": "Pracownicze plany kapitałowe",
   "source": "t.j. Dz.U. z 2026 r. poz. 192 ze zm. (stan na 2026-07-29)",
@@ -81,6 +72,33 @@
   "definitions": 45
  },
  {
+  "id": "knf",
+  "name": "Nadzór nad rynkiem finansowym (KNF)",
+  "source": "t.j. Dz.U. z 2026 r. poz. 935 ze zm. (stan na 2026-11-09)",
+  "eli": "DU/2006/1119",
+  "articles": 156,
+  "concepts": 0,
+  "definitions": 0
+ },
+ {
+  "id": "nrk",
+  "name": "Nadzór nad rynkiem kapitałowym",
+  "source": "t.j. Dz.U. z 2024 r. poz. 1161 ze zm. (stan na 2026-10-09)",
+  "eli": "DU/2005/1537",
+  "articles": 82,
+  "concepts": 2,
+  "definitions": 35
+ },
+ {
+  "id": "oblig",
+  "name": "Obligacje",
+  "source": "t.j. Dz.U. z 2025 r. poz. 1667 (stan na 2025-12-10)",
+  "eli": "DU/2015/238",
+  "articles": 125,
+  "concepts": 7,
+  "definitions": 1
+ },
+ {
   "id": "ufp",
   "name": "Ustawa o finansach publicznych",
   "source": "t.j. Dz.U. z 2026 r. poz. 1447 (stan na 2026-11-12)",
@@ -88,5 +106,32 @@
   "articles": 391,
   "concepts": 57,
   "definitions": 17
+ },
+ {
+  "id": "oif",
+  "name": "Obrót instrumentami finansowymi",
+  "source": "t.j. Dz.U. z 2024 r. poz. 722 ze zm. (stan na 2026-10-08)",
+  "eli": "DU/2005/1538",
+  "articles": 564,
+  "concepts": 9,
+  "definitions": 212
+ },
+ {
+  "id": "fi",
+  "name": "Fundusze inwestycyjne i AFI",
+  "source": "t.j. Dz.U. z 2026 r. poz. 60 ze zm. (stan na 2026-10-16)",
+  "eli": "DU/2004/1546",
+  "articles": 632,
+  "concepts": 5,
+  "definitions": 95
+ },
+ {
+  "id": "oferta",
+  "name": "Oferta publiczna i spółki publiczne",
+  "source": "t.j. Dz.U. z 2025 r. poz. 592 (stan na 2026-10-09)",
+  "eli": "DU/2005/1539",
+  "articles": 214,
+  "concepts": 5,
+  "definitions": 51
  }
 ]

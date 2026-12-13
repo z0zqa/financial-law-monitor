@@ -59,7 +59,27 @@ def parse_toc(toc_text):
         chapters.append({"num": m.group(1), "title": m.group(2).strip(), "authors": m.group(3).strip(), "page": int(m.group(4))})
     for m in re.finditer(r"^\s*(\d+\.\d+(?:\.\d+)?)\.\s+(.+?)\s*\.{2,}\s*(\d+)\s*$", flat, re.M):
         sections.append({"num": m.group(1), "title": re.sub(r"\s+", " ", m.group(2)).strip(), "page": int(m.group(3))})
+    if not chapters:  # spis treści bez „Rozdział N.” – kolejne pozycje z numerem strony
+        n = 0
+        for m in re.finditer(r"^(.+?)\s*\.{3,}\s*(\d+)\s*$", flat, re.M):
+            title = m.group(1).strip()
+            if re.match(r"^(Wstęp|Słownik|Bibliografia|Netografia|Przykładowe scenariusze)", title):
+                continue
+            n += 1
+            chapters.append({"num": str(n), "title": title, "authors": "", "page": int(m.group(2))})
+        sections = [dict(c) for c in chapters]
     return chapters, sections
+
+
+def parse_glossary(text):
+    """Hasła słownika publikacji: „Termin – definicja” na początku wiersza (zapisujemy tylko hasło i stronę)."""
+    out = []
+    for page_no, page in text:
+        for l in page.split("\n"):
+            m = re.match(r"^([A-ZĄĆĘŁŃÓŚŹŻ][^–]{1,70}?)\s+–\s+\S", l.strip())
+            if m and not re.search(r"\d{3,}", m.group(1)):
+                out.append({"term": m.group(1).strip(), "pages": [page_no]})
+    return out
 
 
 def parse_index(text, max_page):
@@ -110,7 +130,10 @@ def main():
     n_pdf = int(re.search(r"Pages:\s+(\d+)", subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout).group(1))
 
     chapters, sections = parse_toc(pdftext(pdf, cfg["toc_pdf_pages"][0], cfg["toc_pdf_pages"][1]))
-    index = parse_index(pdftext(pdf, cfg["index_pdf_pages"][0], cfg["index_pdf_pages"][1]), cfg["content_last_page"])
+    index = parse_index(pdftext(pdf, cfg["index_pdf_pages"][0], cfg["index_pdf_pages"][1]), cfg["content_last_page"]) if cfg.get("index_pdf_pages") else []
+    if cfg.get("glossary_pdf_pages"):
+        g0, g1 = cfg["glossary_pdf_pages"]
+        index += parse_glossary([(pp - off, pdftext(pdf, pp, pp)) for pp in range(g0, g1 + 1)])
 
     def where(page):
         ch = next((c for c in reversed(chapters) if c["page"] <= page), None)
@@ -128,8 +151,11 @@ def main():
         ch, se = where(printed)
         pages.append({"page": printed, "pdfPage": pdf_page, "chapter": ch["num"] if ch else "", "section": se["num"] if se else "", "text": text})
 
-    lit = {k: cfg[k] for k in ("id", "title", "subtitle", "edition", "editors", "publisher", "year", "doi", "url", "license", "licenseUrl", "citation")}
-    lit.update({"chapters": chapters, "sections": sections, "index": index, "pages": pages})
+    lit = {k: cfg.get(k, "") for k in ("id", "title", "subtitle", "edition", "editors", "publisher", "year", "doi", "url", "license", "licenseUrl", "citation", "legal_state_note", "text_policy")}
+    quotes_only = cfg.get("text_policy") == "quotes_only"
+    # publikacja bez wolnej licencji: tekst służy tylko do weryfikacji cytatów i nie jest zapisywany
+    stored_pages = [{**p, "text": ""} for p in pages] if quotes_only else pages
+    lit.update({"chapters": chapters, "sections": sections, "index": index, "pages": stored_pages})
     out = ROOT / "data" / "lit"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{cfg['id']}.json").write_text(json.dumps(lit, ensure_ascii=False, separators=(",", ":")))
@@ -154,6 +180,7 @@ def main():
                     rest = flat[i:]
                     parts = SENT.split(rest)
                     q = " ".join(parts[: r.get("sentences", 1)]).strip()
+                    q = re.sub(r"\s+\d+\.?$", "", q)  # numer kolejnego punktu listy / przypisu
                     out_refs.append({"page": r["page"], "pdfPage": by_page[r["page"]]["pdfPage"], "section": by_page[r["page"]]["section"], "quote": q, **({"note": r["note"]} if r.get("note") else {})})
                     n_links += 1
                 links["concepts"].setdefault(kb_id, {})[term] = out_refs
@@ -161,7 +188,7 @@ def main():
     (out / f"{cfg['id']}-links.json").write_text(json.dumps(links, ensure_ascii=False, indent=1))
     idx_file = out / "index.json"
     idx = json.loads(idx_file.read_text()) if idx_file.exists() else []
-    idx = [x for x in idx if x["id"] != cfg["id"]] + [{k: lit[k] for k in ("id", "title", "edition", "publisher", "year", "doi", "url", "license", "licenseUrl", "citation")}]
+    idx = [x for x in idx if x["id"] != cfg["id"]] + [{k: lit[k] for k in ("id", "title", "edition", "publisher", "year", "doi", "url", "license", "licenseUrl", "citation", "text_policy")}]
     idx_file.write_text(json.dumps(idx, ensure_ascii=False, indent=1))
     print(f"{cfg['id']}: {len(pages)} stron, {len(chapters)} rozdziałów, {len(sections)} podrozdziałów, "
           f"{len(index)} haseł skorowidza, cytatów przy pojęciach: {n_links}")

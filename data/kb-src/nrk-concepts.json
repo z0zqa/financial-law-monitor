@@ -1,0 +1,30 @@
+{
+ "_info": "Kuratorowany słownik pojęć – objaśnienia redakcyjne; brzmienie przepisów dołącza scripts/build_glossary.py.",
+ "concepts": [
+  {
+   "term": "Organ nadzoru nad rynkiem kapitałowym",
+   "cat": "Nadzór",
+   "refs": [
+    "3"
+   ],
+   "aliases": [
+    "KNF",
+    "Komisja Nadzoru Finansowego",
+    "KPWiG"
+   ],
+   "plain": "Nadzór nad rynkiem kapitałowym sprawuje Komisja Nadzoru Finansowego; jest ona też właściwym organem dla wielu unijnych rozporządzeń rynku kapitałowego. W pierwotnym brzmieniu ustawy (2005) organem była Komisja Papierów Wartościowych i Giełd."
+  },
+  {
+   "term": "Kara za utrudnianie kontroli",
+   "cat": "Nadzór",
+   "refs": [
+    "47a"
+   ],
+   "aliases": [
+    "kary KNF",
+    "sankcje KNF"
+   ],
+   "plain": "KNF może w drodze decyzji nałożyć na kontrolowanego karę pieniężną do 20 mln zł, jeśli uniemożliwia on lub utrudnia przeprowadzenie kontroli."
+  }
+ ]
+}

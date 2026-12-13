@@ -154,7 +154,7 @@ def extract_definitions(arts):
                 in_list = True
                 continue
             if m and (in_list or re.search(r"rozumie się przez to|oznacza to", ln)):
-                body = re.sub(r"^(rozumie się przez to|oznacza to|oznacza)\s+", "", m.group(3))
+                body = re.sub(r"^(rozumie się przez to|oznacza to|oznacza):?\s*", "", m.group(3))
                 j = i + 1  # kontynuacja: litery, tiret – do następnego punktu lub ustępu
                 while j < len(lines) and not ITEM.match(lines[j]) and not re.match(r"^\d+[a-z]*\)", lines[j]) and not UST.match(lines[j]):
                     body += " " + lines[j]
@@ -200,8 +200,14 @@ def clean_formula(text):
     return "\n".join(out)
 
 
-def provision(arts_by_id, ref):
-    """'243' → cały artykuł, '5.2' → ust. 2 art. 5."""
+def provision(arts_by_id, ref, defs=()):
+    """'243' → cały artykuł, '5.2' → ust. 2 art. 5, '3 pkt 9a' → punkt słowniczka art. 3."""
+    m = re.fullmatch(r"(\d+[a-z]*) pkt (\d+[a-z]*)", ref)
+    if m:
+        d = next((d for d in defs if d["art"] == m.group(1) and d["ref"].endswith(f" pkt {m.group(2)}")), None)
+        if not d:
+            raise SystemExit(f"Brak definicji art. {m.group(1)} pkt {m.group(2)}")
+        return {"ref": d["ref"], "art": d["art"], "text": d["term"] + " – " + d["def"], "explicit": True}
     art, _, ust = ref.partition(".")
     a = arts_by_id.get(art)
     if not a:
@@ -245,17 +251,19 @@ def main():
     src_file = ROOT / "data" / "kb-src" / f"{kid}-concepts.json"
     if src_file.exists():
         for c in json.loads(src_file.read_text())["concepts"]:
-            provs = [provision(by_id, r) for r in c["refs"]]
-            # art. 2 to słowniczek – bierzemy tylko pasujący punkt
+            provs = [provision(by_id, r, defs) for r in c["refs"]]
+            # artykuł ze słowniczkiem – bierzemy tylko pasujący punkt definicji
             for pv in provs:
-                if pv["art"] == "2":
+                if not pv.get("explicit") and any(d["art"] == pv["art"] for d in defs) and "ust." not in pv["ref"]:
                     def same(a, b):
                         sa = [w.lower()[:4] for w in re.findall(r"\w+", a) if len(w) > 2]
                         sb = [w.lower()[:4] for w in re.findall(r"\w+", b) if len(w) > 2]
                         return sa == sb
-                    hit = next((d for d in defs if d["art"] == "2" and any(same(x, d["term"]) for x in [c["term"]] + c["aliases"])), None)
+                    hit = next((d for d in defs if d["art"] == pv["art"] and any(same(x, d["term"]) for x in [c["term"]] + c["aliases"])), None)
                     if hit:
-                        pv["ref"], pv["text"] = hit["ref"], hit["term"] + " – rozumie się przez to " + hit["def"]
+                        pv["ref"], pv["text"] = hit["ref"], hit["term"] + " – " + hit["def"]
+            for pv in provs:
+                pv.pop("explicit", None)
             used = usage(arts, [c["term"]] + c["aliases"], [pv["art"] for pv in provs])
             concepts.append({**c, "provisions": provs, "usedIn": used})
     pdf_url = META.get("pdf") or f"{API}/eli/acts/{eli}/text.pdf"

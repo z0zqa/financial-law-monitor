@@ -1,0 +1,34 @@
+{
+  "_info": "Krótkie cytaty (prawo cytatu) – publikacja nie ma wolnej licencji, więc pełny tekst nie jest przechowywany.",
+  "concepts": {
+    "oif": {
+      "Instrument finansowy": [{ "page": 24, "anchor": "Instrument finansowy to prawo majątkowe" }],
+      "Instrumenty pochodne": [{ "page": 26, "anchor": "Instrumenty pochodne (kontrakty terminowe lub opcje) to takie instrumenty finansowe", "sentences": 2 }],
+      "Firma inwestycyjna": [{ "page": 45, "anchor": "Najczęściej (choć w niektórych krajach jest inaczej) to sam organ nadzoru licencjonuje" }],
+      "Informacja poufna": [{ "page": 44, "anchor": "Wykorzystanie informacji poufnej polega na wykorzystaniu takiej informacji", "note": "Od 2016 r. pojęcie informacji poufnej wynika z unijnego rozporządzenia MAR (596/2014, art. 7)." }]
+    },
+    "oferta": {
+      "Spółka publiczna": [{ "page": 85, "anchor": "Łatwy i tani dostęp do kapitału to główna korzyść z obecności na giełdzie" }],
+      "Oferta publiczna": [{ "page": 89, "anchor": "Jak już wcześniej wspominaliśmy, proces wejścia na giełdę jest długotrwały" }],
+      "Wezwanie": [{ "page": 98, "anchor": "Oprócz tego, na niektórych akcjonariuszy nałożone są specyficzne obowiązki informacyjne", "note": "Opis z 2008 r. – od 30 maja 2022 r. obowiązuje jeden próg wezwania (50% głosów, art. 73)." }]
+    },
+    "fi": {
+      "Towarzystwo funduszy inwestycyjnych (TFI)": [{ "page": 45, "anchor": "Najczęściej (choć w niektórych krajach jest inaczej) to sam organ nadzoru licencjonuje" }]
+    },
+    "oblig": {
+      "Obligacja": [{ "page": 26, "anchor": "Obligacje to długoterminowe instrumenty dłużne", "note": "Uproszczenie podręcznikowe: ustawa o obligacjach nie ogranicza terminu wykupu – obligacje mogą być też krótkoterminowe." }],
+      "Obligacje zamienne": [{ "page": 105, "anchor": "Obligacja zamienna jest ciekawym instrumentem hybrydowym" }],
+      "Obligacje przychodowe": [{ "page": 106, "anchor": "Szczególnym rodzajem obligacji jest tzw. obligacja przychodowa", "note": "Opis według ustawy z 1995 r. Obecnie (art. 24 ustawy z 2015 r.) obligacje przychodowe dają pierwszeństwo zaspokojenia z przychodów lub majątku przedsięwzięcia." }]
+    },
+    "nrk": {
+      "Organ nadzoru nad rynkiem kapitałowym": [{ "page": 45, "anchor": "Dlatego na każdym rozwiniętym rynku kapitałowym istnieje organ nadzoru", "sentences": 4 }]
+    }
+  },
+  "laws": {
+    "oif": ["2", "4", "7"],
+    "oferta": ["5"],
+    "oblig": ["6"],
+    "nrk": ["2"],
+    "knf": ["2"]
+  }
+}

@@ -1,0 +1,80 @@
+{
+ "_info": "Kuratorowany słownik pojęć – objaśnienia redakcyjne; brzmienie przepisów dołącza scripts/build_glossary.py.",
+ "concepts": [
+  {
+   "term": "Obligacja",
+   "cat": "Obligacje",
+   "refs": [
+    "4"
+   ],
+   "aliases": [
+    "obligatariusz",
+    "emitent obligacji"
+   ],
+   "plain": "Papier wartościowy emitowany w serii, w którym emitent stwierdza, że jest dłużnikiem właściciela (obligatariusza) i zobowiązuje się wobec niego do określonego świadczenia – najczęściej zapłaty odsetek i wykupu."
+  },
+  {
+   "term": "Warunki emisji",
+   "cat": "Obligacje",
+   "refs": [
+    "5"
+   ],
+   "aliases": [
+    "warunki emisji obligacji"
+   ],
+   "plain": "Dokument określający świadczenia z obligacji, sposób ich realizacji oraz prawa i obowiązki emitenta i obligatariuszy. Sporządza się go w języku polskim jako jednolity dokument (wyjątki dotyczą m.in. dużych nominałów)."
+  },
+  {
+   "term": "Dematerializacja obligacji",
+   "cat": "Obligacje",
+   "refs": [
+    "8"
+   ],
+   "aliases": [
+    "depozyt papierów wartościowych",
+    "KDPW"
+   ],
+   "plain": "Obligacje nie mogą mieć formy dokumentu – muszą być zarejestrowane w depozycie papierów wartościowych. Obowiązek obowiązuje od 1 lipca 2019 r.; wcześniej obligacje mogły mieć postać dokumentu."
+  },
+  {
+   "term": "Zgromadzenie obligatariuszy",
+   "cat": "Obligacje",
+   "refs": [
+    "6.3"
+   ],
+   "aliases": [],
+   "plain": "Emitent może w warunkach emisji przewidzieć zgromadzenie obligatariuszy, które podejmuje uchwały (np. o zmianie warunków emisji). Rozwiązanie wprowadzone ustawą z 2015 r."
+  },
+  {
+   "term": "Obligacje zamienne",
+   "cat": "Obligacje",
+   "refs": [
+    "19"
+   ],
+   "aliases": [
+    "zamiana na akcje"
+   ],
+   "plain": "Obligacje uprawniające do objęcia akcji emitenta w zamian za obligacje – mogą je emitować spółki, jeśli statut tak stanowi."
+  },
+  {
+   "term": "Obligacje wieczyste",
+   "cat": "Obligacje",
+   "refs": [
+    "23"
+   ],
+   "aliases": [],
+   "plain": "Obligacje niepodlegające wykupowi, uprawniające do otrzymywania odsetek przez czas nieoznaczony."
+  },
+  {
+   "term": "Obligacje przychodowe",
+   "cat": "Obligacje",
+   "refs": [
+    "24"
+   ],
+   "aliases": [
+    "obligacje z prawem pierwszeństwa"
+   ],
+   "plain": "Obligacje dające obligatariuszom pierwszeństwo zaspokojenia z przychodów lub majątku przedsięwzięcia sfinansowanego z emisji – typowe dla finansowania infrastruktury, np. przez samorządy."
+  }
+ ]
+}

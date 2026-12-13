@@ -372,9 +372,9 @@
         const ch = litChapter(l, se.page);
         return `<li>${litLink(l, se.page, `${esc(se.num)}. ${esc(se.title)}`)} <span class="muted small">s. ${se.page}${end > se.page ? `–${end}` : ""}${ch ? ` · ${esc(ch.authors)}` : ""}</span></li>`;
       }).join("");
-      return `<p class="small"><b>${esc(l.title)}</b> (${esc(l.publisher)}, ${l.year})</p><ul class="points">${items}</ul><p class="muted small">${litLicense(l)}</p>`;
+      return `<p class="small"><b>${esc(l.title)}</b>${l.editors ? `, ${esc(l.editors)}` : ""} (${esc(l.publisher)}, ${l.year})</p><ul class="points">${items}</ul><p class="muted small">${litLicense(l)}</p>`;
     }).join("");
-    el.innerHTML = blocks ? `<div class="card"><h2>Do poczytania – teoria i kontekst</h2><p class="muted small">Rozdziały publikacji naukowych w otwartym dostępie, które objaśniają ten obszar od strony ekonomicznej. Podręcznik opisuje mechanizmy ogólnie – w kwestiach szczegółowych wiążący jest aktualny tekst ustawy.</p>${blocks}</div>` : "";
+    el.innerHTML = blocks ? `<div class="card"><h2>Do poczytania – teoria i kontekst</h2><p class="muted small">Rozdziały bezpłatnie dostępnych publikacji naukowych i edukacyjnych, które objaśniają ten obszar od strony ekonomicznej. Podręcznik opisuje mechanizmy ogólnie – w kwestiach szczegółowych wiążący jest aktualny tekst ustawy.</p>${blocks}</div>` : "";
   }
 
   async function renderLawData(law, ms) {
@@ -530,7 +530,7 @@
         <p><b>1. Dane z API Sejmu (na żywo).</b> Dla każdej ustawy strona pobiera z <code>api.sejm.gov.pl/eli/acts/…</code> listę aktów zmieniających i tekstów jednolitych. Wykresy liczą akty zmieniające według roku ich ogłoszenia (z identyfikatora ELI, np. <code>DU/2023/1270</code>). Panel „Prace w Sejmie” korzysta z <code>/sejm/term${TERM}/processes</code> i filtruje procesy słowami kluczowymi.</p>
         <p><b>2. Opracowanie redakcyjne.</b> Stan pierwotny, kamienie milowe z porównaniem „było → jest” i podsumowania najważniejszych zmian zostały przygotowane ręcznie (plik <code>data/laws.js</code>). Mają charakter informacyjny i warto je weryfikować z tekstem w ISAP.</p>
         <p><b>3. Baza wiedzy (zakładka „Słownik”).</b> Aktualne teksty ujednolicone ustaw (typ „U” w API, ten sam plik co w ISAP) są dzielone na działy, rozdziały i artykuły (<code>scripts/build_glossary.py</code>). Automatycznie wyodrębniane są definicje ustawowe („Ilekroć w ustawie jest mowa o…”, „Użyte w ustawie określenia oznaczają…”, „Przez … rozumie się…”). Dla ustawy o finansach publicznych dodano ręcznie opracowane objaśnienia kluczowych pojęć – brzmienie przepisu przy każdym pojęciu pochodzi wprost z tekstu ustawy. Wyszukiwarka rozumie odmianę wyrazów i proste synonimy (np. „gmina” → „jednostka samorządu terytorialnego”, „ulga” → „odliczenie”).</p>
-        <p><b>4. Literatura.</b> Publikacje naukowe w otwartym dostępie są dzielone na strony (z numeracją wydania drukowanego) wraz ze skorowidzem i strukturą rozdziałów (<code>scripts/build_literature.py</code>). Przy pojęciach pokazywane są krótkie cytaty z dokładnym przypisem i odnośnikiem do oryginału; każdy cytat jest automatycznie sprawdzany co do słowa z tekstem publikacji. Tekst nie jest modyfikowany ani streszczany. Obecnie: <i>Finansomania. Podstawy wiedzy o finansach</i>, wyd. 2 zm., Wydawnictwo UEP, Poznań 2025 (<a href="https://doi.org/10.18559/978-83-8211-289-4" target="_blank" rel="noopener">DOI 10.18559/978-83-8211-289-4</a>), licencja <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pl" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>.</p>
+        <p><b>4. Literatura.</b> Publikacje naukowe w otwartym dostępie są dzielone na strony (z numeracją wydania drukowanego) wraz ze skorowidzem i strukturą rozdziałów (<code>scripts/build_literature.py</code>). Przy pojęciach pokazywane są krótkie cytaty z dokładnym przypisem i odnośnikiem do oryginału; każdy cytat jest automatycznie sprawdzany co do słowa z tekstem publikacji. Tekst nie jest modyfikowany ani streszczany. Obecnie: <i>Finansomania. Podstawy wiedzy o finansach</i>, wyd. 2 zm., Wydawnictwo UEP, Poznań 2025 (<a href="https://doi.org/10.18559/978-83-8211-289-4" target="_blank" rel="noopener">DOI 10.18559/978-83-8211-289-4</a>), licencja <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pl" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a> – przechowywany jest pełny tekst do wyszukiwania. Druga publikacja: <i>Giełda Papierów Wartościowych i rynek kapitałowy</i>, red. M. Kachniewski, B. Majewski, P. Wasilewski, FERK i FPAKE, Warszawa 2008 – bez wolnej licencji, dlatego w serwisie są tylko jej spis treści, hasła słownika z numerami stron i krótkie cytaty (prawo cytatu); stan prawny z 2008 r. jest przy każdym cytacie zaznaczony.</p>
         <h2>Ograniczenia</h2>
         <ul class="points">
           <li>Jeden akt zmieniający może wprowadzać drobną poprawkę albo całą reformę – liczba nowelizacji mierzy <i>częstotliwość</i>, a nie <i>wagę</i> zmian. Wagę oddają oznaczenia reform (romby) i opisy.</li>
@@ -628,10 +628,15 @@
   const litPdf = (lit, page) => `${lit.url}#page=${page + (lit.pages[0].pdfPage - lit.pages[0].page)}`;
   function litCite(lit, page) {
     const ch = litChapter(lit, page);
-    return `${ch ? `${ch.authors}, rozdz. ${ch.num}. ${ch.title}, w: ` : ""}${lit.title}, ${lit.edition.toLowerCase()}, ${lit.publisher}, ${lit.year}, s. ${page}`;
+    const chap = ch ? `${ch.authors ? ch.authors + ", " : ""}rozdz. ${ch.num}. ${ch.title}, w: ` : "";
+    const ed = lit.editors ? `${lit.editors}, ` : "";
+    const edition = lit.edition ? `, ${lit.edition.charAt(0).toLowerCase() + lit.edition.slice(1)}` : "";
+    return `${chap}${ed}${lit.title}${edition}, ${lit.publisher}, ${lit.year}, s. ${page}`;
   }
   const litLink = (lit, page, label) => `<a href="${esc(litPdf(lit, page))}" target="_blank" rel="noopener">${label || `PDF, s. ${page}`} ↗</a>`;
-  const litLicense = (lit) => `Licencja <a href="${esc(lit.licenseUrl)}" target="_blank" rel="noopener">${esc(lit.license)}</a> · <a href="${esc(lit.doi)}" target="_blank" rel="noopener">DOI</a>`;
+  const litLicense = (lit) => (lit.licenseUrl ? `Licencja <a href="${esc(lit.licenseUrl)}" target="_blank" rel="noopener">${esc(lit.license)}</a>` : esc(lit.license)) +
+    (lit.doi ? ` · <a href="${esc(lit.doi)}" target="_blank" rel="noopener">DOI</a>` : "") +
+    (lit.legal_state_note ? `<div class="lit-note">⚠ ${esc(lit.legal_state_note)}</div>` : "");
 
   /** Wspólna punktacja dopasowania tekstu: trafione słowa, fraza, gęstość. Zwraca null, gdy za mało trafień. */
   function textScore(text, ms, phrase) {
@@ -650,10 +655,13 @@
     const phrase = phraseOf(ms);
     const pages = lit.pages.map((p) => [p, textScore(p.text, ms, phrase)]).filter(([, x]) => x !== null).sort((a, b) => b[1] - a[1]);
     const terms = lit.index.filter((e) => hits(e.term, ms) === ms.length);
-    return { pages: pages.map(([p]) => p), terms, best: (pages[0] ? pages[0][1] : 0) + (terms.length ? 12 : 0) };
+    const chapters = lit.sections.filter((x) => hits(x.title, ms) === ms.length);
+    return { pages: pages.map(([p]) => p), terms, chapters, best: (pages[0] ? pages[0][1] : 0) + (terms.length ? 12 : 0) + (chapters.length ? 10 : 0) };
   }
   function litResultsHtml(lit, q, res, limit) {
-    return `${res.terms.length ? `<div class="chips">${res.terms.map((e) => `<span class="chip">Skorowidz: ${highlight(e.term, q)} – s. ${e.pages.map((pg) => litLink(lit, pg, String(pg))).join(", ")}</span>`).join("")}</div>` : ""}
+    const label = lit.text_policy === "quotes_only" ? "Słownik publikacji" : "Skorowidz";
+    return `${(res.chapters || []).length ? `<div class="chips">${res.chapters.map((x) => `<span class="chip">Rozdział: ${litLink(lit, x.page, `${esc(x.num)}. ${highlight(x.title, q)}`)}</span>`).join("")}</div>` : ""}
+      ${res.terms.length ? `<div class="chips">${res.terms.map((e) => `<span class="chip">${label}: ${highlight(e.term, q)} – s. ${e.pages.map((pg) => litLink(lit, pg, String(pg))).join(", ")}</span>`).join("")}</div>` : ""}
       ${res.pages.slice(0, limit).map((p) => { const ch = litChapter(lit, p.page); const se = litSection(lit, p.section); return `<div class="proc"><span class="proc-title">s. ${p.page}</span> <span class="proc-meta">${esc(se ? `${se.num}. ${se.title}` : ch ? `${ch.num}. ${ch.title}` : "")}${ch ? ` · ${esc(ch.authors)}` : ""}</span> · ${litLink(lit, p.page, "otwórz stronę")}<div class="small">${highlight(snippet(p.text, q), q)}</div></div>`; }).join("")}`;
   }
 
@@ -707,10 +715,10 @@
       if (input.value.trim() !== q) return; // użytkownik pisze dalej
       const res = [
         ...kbs.map((kb) => ({ kb, ...searchKB(kb, q) })).filter((r) => r.cs.length + r.ds.length + r.as.length),
-        ...lits.map((lit) => ({ lit, ...searchLit(lit, q) })).filter((r) => r.pages.length + r.terms.length),
+        ...lits.map((lit) => ({ lit, ...searchLit(lit, q) })).filter((r) => r.pages.length + r.terms.length + r.chapters.length),
       ].sort((a, b) => b.best - a.best);
       out.innerHTML = res.length ? res.map((r) => {
-        if (r.lit) return `<div class="kb-group lit-group"><div class="law-head"><h3 style="margin:0">📖 ${esc(r.lit.title)}</h3><span class="tag">Literatura · ${r.pages.length} str.</span></div><p class="muted small">${esc(r.lit.publisher)}, ${r.lit.year} · ${litLicense(r.lit)}</p>${litResultsHtml(r.lit, q, r, 3)}</div>`;
+        if (r.lit) return `<div class="kb-group lit-group"><div class="law-head"><h3 style="margin:0">📖 ${esc(r.lit.title)}</h3><span class="tag">Literatura${r.lit.text_policy === "quotes_only" ? " · tylko hasła i cytaty" : ` · ${r.pages.length} str.`}</span></div><p class="muted small">${esc(r.lit.publisher)}, ${r.lit.year} · ${litLicense(r.lit)}</p>${litResultsHtml(r.lit, q, r, 3)}</div>`;
         const { kb, cs, ds, as } = r;
         const known = new Set(kb.articles.map((a) => a.art));
         return `<div class="kb-group">
@@ -822,7 +830,7 @@
         ${ds.length ? `<h3 class="cat-h">Definicje ustawowe</h3>${ds.map((d) => `<div class="proc"><b>${highlight(d.term, q)}</b> – ${highlight(d.def.slice(0, 400), q)} <a href="#/slownik/${kbId}/art/${d.art}">${esc(d.ref)}</a></div>`).join("")}` : ""}
         ${as.length ? `<h3 class="cat-h">Przepisy zawierające szukane słowa (${as.length})</h3>${as.slice(0, 60).map((a) => `<div class="proc"><a class="proc-title" href="#/slownik/${kbId}/art/${a.art}">Art. ${esc(a.art)}</a> <span class="proc-meta">${esc(a.rozdzial || a.dzial)}</span><div class="small">${highlight(snippet(a.text, q), q)}</div></div>`).join("")}${as.length > 60 ? `<p class="muted small">Pokazano 60 z ${as.length} – doprecyzuj zapytanie.</p>` : ""}` : ""}
         ${!cs.length && !ds.length && !as.length ? `<p class="muted">Brak wyników w ustawie. Spróbuj krótszego lub innego sformułowania.</p>` : ""}
-        ${lits.map((l) => { const r = searchLit(l, q); return r.pages.length || r.terms.length ? `<h3 class="cat-h">W literaturze: ${esc(l.title)} (${r.pages.length} str.)</h3>${litResultsHtml(l, q, r, 5)}` : ""; }).join("")}`;
+        ${lits.map((l) => { const r = searchLit(l, q); return r.pages.length || r.terms.length || r.chapters.length ? `<h3 class="cat-h">W literaturze: ${esc(l.title)}${r.pages.length ? ` (${r.pages.length} str.)` : ""}</h3>${litResultsHtml(l, q, r, 5)}` : ""; }).join("")}`;
     };
     let t;
     document.getElementById("kq").addEventListener("input", () => { clearTimeout(t); t = setTimeout(render, 150); });

@@ -275,7 +275,7 @@ window.LAWS = [
     id: "oif",
     name: "Obrót instrumentami finansowymi",
     short: "Obrót instr. fin.",
-    category: "Rynek finansowy",
+    category: "Rynek kapitałowy",
     current: { title: "Ustawa z dnia 29 lipca 2005 r. o obrocie instrumentami finansowymi", ref: "Dz.U. 2005 nr 183 poz. 1538", eli: "DU/2005/1538", isap: "WDU20051831538", inForce: "2005-10-24" },
     lineage: [
       { title: "Ustawa z dnia 21 sierpnia 1997 r. – Prawo o publicznym obrocie papierami wartościowymi", ref: "Dz.U. 1997 nr 118 poz. 754", eli: "DU/1997/754", isap: "WDU19971180754", years: "1998–2005" }
@@ -326,6 +326,154 @@ window.LAWS = [
     keyChanges: [
       "Nowy filar oszczędności emerytalnych oparty na ekonomii behawioralnej (auto-zapis).",
       "Partycypacja niższa od zakładanej – dyskusje o zmianach parametrów."
+    ]
+  },
+  {
+    id: "oferta",
+    name: "Oferta publiczna i spółki publiczne",
+    short: "Oferta publiczna",
+    category: "Rynek kapitałowy",
+    current: { title: "Ustawa z dnia 29 lipca 2005 r. o ofercie publicznej i warunkach wprowadzania instrumentów finansowych do zorganizowanego systemu obrotu oraz o spółkach publicznych", ref: "Dz.U. 2005 nr 184 poz. 1539", eli: "DU/2005/1539", isap: "WDU20051841539", inForce: "2005-10-24" },
+    lineage: [
+      { title: "Ustawa z dnia 21 sierpnia 1997 r. – Prawo o publicznym obrocie papierami wartościowymi", ref: "Dz.U. 1997 nr 118 poz. 754", eli: "DU/1997/754", isap: "WDU19971180754", years: "1998–2005" }
+    ],
+    original: {
+      lead: "Jedna z trzech ustaw z 29 lipca 2005 r. (obok ustaw o obrocie instrumentami finansowymi i o nadzorze nad rynkiem kapitałowym), które zastąpiły Prawo o publicznym obrocie papierami wartościowymi. Reguluje drogę spółki na giełdę i obowiązki spółek publicznych.",
+      points: [
+        "Zasady oferty publicznej i dopuszczania papierów do obrotu na rynku regulowanym, z prospektem emisyjnym zatwierdzanym przez organ nadzoru.",
+        "Status spółki publicznej i jej obowiązki informacyjne; implementacja dyrektywy prospektowej 2003/71/WE.",
+        "Obowiązek zawiadamiania o przekroczeniu progów głosów: 5%, 10%, 20%, 25%, 33%, 50% i 75% (obecnie także 15%, 33⅓% i 90% – art. 69).",
+        "Trzystopniowy system wezwań: zwiększenie udziału o ponad 10% w ciągu 60 dni (art. 72), przekroczenie 33% – wezwanie do 66% (art. 73), przekroczenie 66% – wezwanie na wszystkie akcje (art. 74).",
+        "Nadzór sprawowała Komisja Papierów Wartościowych i Giełd."
+      ]
+    },
+    milestones: [
+      { date: "2005-10-24", impact: "high", title: "Wejście w życie pakietu ustaw kapitałowych", before: "Prawo o publicznym obrocie papierami wartościowymi z 1997 r. regulowało łącznie ofertę, obrót i nadzór.", after: "Osobna ustawa o ofercie publicznej i spółkach publicznych; implementacja dyrektywy prospektowej." },
+      { date: "2006-09-19", impact: "medium", title: "Nadzór przechodzi do KNF", before: "Komisja Papierów Wartościowych i Giełd.", after: "Komisja Nadzoru Finansowego (ustawa o nadzorze nad rynkiem finansowym)." },
+      { date: "2019-11-30", impact: "high", title: "Dostosowanie do rozporządzenia prospektowego 2017/1129", before: "Zasady prospektu i oferty publicznej uregulowane w ustawie (implementacja dyrektywy).", after: "Prospekt i definicja oferty publicznej wynikają wprost z rozporządzenia UE 2017/1129; ustawa reguluje tylko kwestie nieobjęte rozporządzeniem (art. 1, art. 4 pkt 4a)." },
+      { date: "2022-05-30", impact: "high", title: "Reforma wezwań", before: "Trzy progi wezwań: 10% w 60 dni, 33% (wezwanie do 66%) i 66% (wezwanie na wszystkie akcje).", after: "Jeden próg: po przekroczeniu 50% głosów obowiązek ogłoszenia w ciągu 3 miesięcy wezwania na wszystkie pozostałe akcje (art. 73); art. 72 i 74 uchylone (ustawa z 7 kwietnia 2022 r., Dz.U. 2022 poz. 872)." },
+      { date: "2023-09-29", impact: "medium", title: "Rozwój rynku i ochrona inwestorów", before: "—", after: "Pakiet zmian w ustawach rynku kapitałowego (ustawa z 16 sierpnia 2023 r., Dz.U. 2023 poz. 1723)." }
+    ],
+    keyChanges: [
+      "Prospekt i oferta publiczna regulowane dziś głównie rozporządzeniem UE 2017/1129 – ustawa ma charakter uzupełniający.",
+      "Wezwania: z trzech progów (10%/60 dni, 33%, 66%) na jeden – 50% głosów i wezwanie na wszystkie akcje (od 30 maja 2022 r.).",
+      "Nadzór: KPWiG → KNF (2006)."
+    ]
+  },
+  {
+    id: "nrk",
+    name: "Nadzór nad rynkiem kapitałowym",
+    short: "Nadzór rynku kap.",
+    category: "Rynek kapitałowy",
+    current: { title: "Ustawa z dnia 29 lipca 2005 r. o nadzorze nad rynkiem kapitałowym", ref: "Dz.U. 2005 nr 183 poz. 1537", eli: "DU/2005/1537", isap: "WDU20051831537", inForce: "2005-10-24" },
+    lineage: [],
+    original: {
+      lead: "Trzecia z ustaw pakietu z 2005 r. – określa organizację i tryb nadzoru nad rynkiem kapitałowym oraz odpowiedzialność za nadużycia na rynku.",
+      points: [
+        "Organem nadzoru była Komisja Papierów Wartościowych i Giełd (art. 3 w brzmieniu pierwotnym).",
+        "Postępowania wyjaśniające i kontrolne, współpraca z innymi organami nadzoru (KNB, KNUiFE, NBP).",
+        "Przepisy o informacji poufnej i manipulacji (przed unijnym rozporządzeniem MAR)."
+      ]
+    },
+    milestones: [
+      { date: "2005-10-24", impact: "high", title: "Wejście w życie", before: "Nadzór uregulowany w Prawie o publicznym obrocie papierami wartościowymi (1997).", after: "Odrębna ustawa o nadzorze; organ – Komisja Papierów Wartościowych i Giełd." },
+      { date: "2006-09-19", impact: "high", title: "KNF zastępuje KPWiG", before: "Komisja Papierów Wartościowych i Giełd.", after: "Komisja Nadzoru Finansowego jako organ nadzoru nad rynkiem kapitałowym (art. 3)." },
+      { date: "2016-01-01", impact: "medium", title: "Nowelizacja ustawy o nadzorze", before: "—", after: "Zmiana ustawy o nadzorze nad rynkiem kapitałowym oraz niektórych innych ustaw (ustawa z 12 czerwca 2015 r., Dz.U. 2015 poz. 1260)." },
+      { date: "2019-01-01", impact: "high", title: "Wzmocnienie nadzoru i ochrony inwestorów", before: "Węższe uprawnienia kontrolne KNF.", after: "Pakiet zmian w ustawach rynku finansowego (ustawa z 9 listopada 2018 r., Dz.U. 2018 poz. 2243); dziś m.in. kara do 20 mln zł za utrudnianie kontroli (art. 47a)." },
+      { date: "2025-08-07", impact: "medium", title: "DORA i europejskie zielone obligacje", before: "—", after: "Dostosowanie do unijnych przepisów o operacyjnej odporności cyfrowej sektora finansowego i europejskich zielonych obligacjach (ustawa z 25 czerwca 2025 r.)." },
+      { date: "2026-05-29", impact: "low", title: "Europejski pojedynczy punkt dostępu (ESAP)", before: "—", after: "Przekazywanie informacji do unijnego ESAP (ustawa z 17 kwietnia 2026 r.)." }
+    ],
+    keyChanges: [
+      "Organ nadzoru: KPWiG → KNF (2006); KNF jest też właściwym organem dla wielu rozporządzeń UE (art. 3 ust. 2).",
+      "Rosnące uprawnienia kontrolne i sankcyjne KNF (np. kara do 20 mln zł za utrudnianie kontroli).",
+      "Coraz więcej przepisów to wykonanie bezpośrednio stosowanego prawa UE (MAR, DORA, ESAP)."
+    ]
+  },
+  {
+    id: "fi",
+    name: "Fundusze inwestycyjne i AFI",
+    short: "Fundusze inwest.",
+    category: "Rynek kapitałowy",
+    current: { title: "Ustawa z dnia 27 maja 2004 r. o funduszach inwestycyjnych i zarządzaniu alternatywnymi funduszami inwestycyjnymi", ref: "Dz.U. 2004 nr 146 poz. 1546", eli: "DU/2004/1546", isap: "WDU20041461546", inForce: "2004-07-01" },
+    lineage: [
+      { title: "Ustawa z dnia 28 sierpnia 1997 r. o funduszach inwestycyjnych", ref: "Dz.U. 1997 nr 139 poz. 933", eli: "DU/1997/933", isap: "WDU19971390933", years: "1998–2004" }
+    ],
+    original: {
+      lead: "Ustawa z 2004 r. (pierwotnie „o funduszach inwestycyjnych”) zastąpiła ustawę z 1997 r. w roku akcesji Polski do UE.",
+      points: [
+        "Fundusz inwestycyjny jako osoba prawna lokująca środki zebrane w drodze publicznego (a w określonych przypadkach niepublicznego) proponowania nabycia jednostek uczestnictwa lub certyfikatów (art. 3).",
+        "Fundusz tworzy i nim zarządza towarzystwo funduszy inwestycyjnych (TFI).",
+        "Typy funduszy: otwarte (FIO), specjalistyczne otwarte (SFIO), zamknięte (FIZ).",
+        "Nadzór – Komisja Papierów Wartościowych i Giełd."
+      ]
+    },
+    milestones: [
+      { date: "2004-07-01", impact: "high", title: "Nowa ustawa o funduszach", before: "Ustawa z 1997 r.", after: "Nowa regulacja funduszy otwartych, specjalistycznych otwartych i zamkniętych zarządzanych przez TFI." },
+      { date: "2016-06-04", impact: "high", title: "Fundusze alternatywne (AIFMD)", before: "Ustawa regulowała tylko fundusze inwestycyjne i TFI.", after: "Nowa kategoria: alternatywne fundusze inwestycyjne i podmioty nimi zarządzające, m.in. alternatywne spółki inwestycyjne (ASI, art. 8a); zmiana tytułu ustawy (ustawa z 31 marca 2016 r., Dz.U. 2016 poz. 615)." },
+      { date: "2019-01-01", impact: "medium", title: "Fundusze zdefiniowanej daty (PPK)", before: "—", after: "Ustawa o PPK (Dz.U. 2018 poz. 2215) wprowadza fundusze zdefiniowanej daty do obsługi pracowniczych planów kapitałowych." },
+      { date: "2023-10-01", impact: "medium", title: "Zmiany w funduszach, obligacjach i AFI", before: "—", after: "Ustawa z 14 kwietnia 2023 r. (Dz.U. 2023 poz. 825) zmieniająca m.in. ustawy o funduszach inwestycyjnych i o obligacjach." },
+      { date: "2027-01-01", impact: "high", title: "Osobiste konta inwestycyjne (OKI)", before: "Brak takiego rachunku.", after: "Ustawa z 3 lipca 2026 r. o osobistych kontach inwestycyjnych (Dz.U. 2026 poz. 1098) – fundusze mogą prowadzić OKI (przepisy wchodzą w życie 1 stycznia 2027 r.)." }
+    ],
+    keyChanges: [
+      "Z ustawy o funduszach inwestycyjnych – do kompleksowej regulacji całego rynku funduszy, w tym alternatywnych (AFI, ASI) od 2016 r.",
+      "Fundusze stały się infrastrukturą systemu emerytalnego (PPK) i oszczędności detalicznych (OKI od 2027 r.).",
+      "Ponad 80 nowelizacji – jedna z najczęściej zmienianych ustaw rynku kapitałowego."
+    ]
+  },
+  {
+    id: "oblig",
+    name: "Obligacje",
+    short: "Obligacje",
+    category: "Rynek kapitałowy",
+    current: { title: "Ustawa z dnia 15 stycznia 2015 r. o obligacjach", ref: "Dz.U. 2015 poz. 238", eli: "DU/2015/238", isap: "WDU20150000238", inForce: "2015-07-01" },
+    lineage: [
+      { title: "Ustawa z dnia 29 czerwca 1995 r. o obligacjach", ref: "Dz.U. 1995 nr 83 poz. 420", eli: "DU/1995/420", isap: "WDU19950830420", years: "1995–2015" }
+    ],
+    original: {
+      lead: "Ustawa z 2015 r. zastąpiła ustawę z 1995 r., modernizując zasady emisji obligacji korporacyjnych i komunalnych.",
+      points: [
+        "Obligacja: papier wartościowy emitowany w serii, w którym emitent stwierdza, że jest dłużnikiem obligatariusza (art. 4).",
+        "Obligacje mogły mieć postać dokumentu albo nie mieć jej (zapis w ewidencji prowadzonej m.in. przez KDPW).",
+        "Nowe rozwiązania: obligacje wieczyste i możliwość ustanowienia zgromadzenia obligatariuszy (obligacje podporządkowane do funduszy własnych dodano później – art. 27a).",
+        "Obligacje przychodowe, zamienne na akcje i z prawem pierwszeństwa."
+      ]
+    },
+    milestones: [
+      { date: "2015-07-01", impact: "high", title: "Nowa ustawa o obligacjach", before: "Ustawa z 1995 r.", after: "Nowe typy obligacji (m.in. wieczyste), zgromadzenie obligatariuszy, nowoczesne warunki emisji." },
+      { date: "2019-07-01", impact: "high", title: "Obowiązkowa dematerializacja obligacji", before: "Obligacje mogły mieć formę dokumentu.", after: "Obligacje nie mogą mieć formy dokumentu i podlegają rejestracji w depozycie papierów wartościowych (art. 8; ustawa z 9 listopada 2018 r., Dz.U. 2018 poz. 2243, art. 14)." },
+      { date: "2023-10-01", impact: "medium", title: "Nowelizacja z 2023 r.", before: "—", after: "Zmiany wprowadzone ustawą z 14 kwietnia 2023 r. (Dz.U. 2023 poz. 825)." },
+      { date: "2025-08-07", impact: "medium", title: "Europejskie zielone obligacje", before: "—", after: "Dostosowanie do unijnych przepisów o europejskich zielonych obligacjach (ustawa z 25 czerwca 2025 r.)." }
+    ],
+    keyChanges: [
+      "Pełna dematerializacja: od 2019 r. obligacje istnieją wyłącznie jako zapisy w depozycie.",
+      "Szerszy katalog instrumentów: wieczyste, podporządkowane (do funduszy własnych banków – art. 27a), przychodowe, zamienne, partycypacyjne.",
+      "Rosnąca rola regulacji UE (zielone obligacje)."
+    ]
+  },
+  {
+    id: "knf",
+    name: "Nadzór nad rynkiem finansowym (KNF)",
+    short: "KNF",
+    category: "Rynek finansowy",
+    current: { title: "Ustawa z dnia 21 lipca 2006 r. o nadzorze nad rynkiem finansowym", ref: "Dz.U. 2006 nr 157 poz. 1119", eli: "DU/2006/1119", isap: "WDU20061571119", inForce: "2006-09-19" },
+    lineage: [],
+    original: {
+      lead: "Ustawa utworzyła Komisję Nadzoru Finansowego (art. 3) – zintegrowany organ nadzoru nad rynkiem finansowym.",
+      points: [
+        "KNF przejęła zadania Komisji Papierów Wartościowych i Giełd oraz Komisji Nadzoru Ubezpieczeń i Funduszy Emerytalnych.",
+        "Nadzór bankowy przejęty od Komisji Nadzoru Bankowego w kolejnym etapie.",
+        "Nadzór nad działalnością Komisji sprawuje Prezes Rady Ministrów."
+      ]
+    },
+    milestones: [
+      { date: "2006-09-19", impact: "high", title: "Powstanie KNF", before: "Odrębne organy: KPWiG, KNUiFE, KNB.", after: "Jeden organ nadzoru nad rynkiem finansowym." },
+      { date: "2008-01-01", impact: "high", title: "Nadzór bankowy w KNF", before: "Komisja Nadzoru Bankowego przy NBP.", after: "KNF sprawuje nadzór bankowy (zob. też Prawo bankowe)." },
+      { date: "2015-11-01", impact: "medium", title: "Nadzór makroostrożnościowy", before: "—", after: "Ustawa o nadzorze makroostrożnościowym nad systemem finansowym i zarządzaniu kryzysowym (Dz.U. 2015 poz. 1513)." },
+      { date: "2019-01-01", impact: "high", title: "Wzmocnienie nadzoru i ochrony inwestorów", before: "—", after: "Pakiet zmian z 9 listopada 2018 r. (Dz.U. 2018 poz. 2243)." }
+    ],
+    keyChanges: [
+      "Od nadzoru sektorowego (KPWiG, KNUiFE, KNB) do jednego zintegrowanego organu – KNF.",
+      "Cel nadzoru obejmuje stabilność, przejrzystość i ochronę uczestników rynku (art. 2)."
     ]
   }
 ];

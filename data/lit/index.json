@@ -1,5 +1,18 @@
 [
  {
+  "id": "gpw-rynek-kapitalowy",
+  "title": "Giełda Papierów Wartościowych i rynek kapitałowy",
+  "edition": "",
+  "publisher": "Fundacja Edukacji Rynku Kapitałowego i Fundacja Promocji i Akredytacji Kierunków Ekonomicznych, Warszawa",
+  "year": 2008,
+  "doi": "",
+  "url": "https://www.uniwersytet-dzieciecy.pl/files/seminarium/Rynek_kapitalowy.pdf",
+  "license": "© FERK i FPAKE – publikacja bezpłatnie dostępna online; wykorzystano wyłącznie krótkie cytaty (prawo cytatu, art. 29 ustawy o prawie autorskim)",
+  "licenseUrl": "",
+  "citation": "M. Kachniewski, B. Majewski, P. Wasilewski (red.), Giełda Papierów Wartościowych i rynek kapitałowy, FERK i FPAKE, Warszawa 2008, ISBN 83-922607-9-1",
+  "text_policy": "quotes_only"
+ },
+ {
   "id": "finansomania",
   "title": "Finansomania. Podstawy wiedzy o finansach",
   "edition": "Wydanie drugie zmienione",
@@ -9,6 +22,7 @@
   "url": "https://wydawnictwo.ue.poznan.pl/books/978-83-8211-289-4/978-83-8211-289-4.pdf",
   "license": "CC BY-NC-ND 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pl",
-  "citation": "Finansomania. Podstawy wiedzy o finansach, wyd. 2 zm., Wydawnictwo Uniwersytetu Ekonomicznego w Poznaniu, Poznań 2025, DOI: 10.18559/978-83-8211-289-4"
+  "citation": "Finansomania. Podstawy wiedzy o finansach, wyd. 2 zm., Wydawnictwo Uniwersytetu Ekonomicznego w Poznaniu, Poznań 2025, DOI: 10.18559/978-83-8211-289-4",
+  "text_policy": ""
  }
 ]

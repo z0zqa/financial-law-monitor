@@ -1,0 +1,66 @@
+{
+ "_info": "Kuratorowany słownik pojęć – objaśnienia redakcyjne; brzmienie przepisów dołącza scripts/build_glossary.py.",
+ "concepts": [
+  {
+   "term": "Fundusz inwestycyjny",
+   "cat": "Fundusze",
+   "refs": [
+    "3"
+   ],
+   "aliases": [
+    "FIO",
+    "fundusz"
+   ],
+   "plain": "Osoba prawna, której wyłącznym przedmiotem działalności jest lokowanie pieniędzy zebranych od inwestorów (w zamian za jednostki uczestnictwa albo certyfikaty inwestycyjne) w określone w ustawie papiery wartościowe, instrumenty rynku pieniężnego i inne prawa majątkowe."
+  },
+  {
+   "term": "Towarzystwo funduszy inwestycyjnych (TFI)",
+   "cat": "Fundusze",
+   "refs": [
+    "4"
+   ],
+   "aliases": [
+    "TFI",
+    "towarzystwo"
+   ],
+   "plain": "Spółka akcyjna, która tworzy fundusz, zarządza nim i reprezentuje go wobec osób trzecich. Może, na podstawie pisemnej umowy, przekazać zarządzanie portfelem innemu uprawnionemu podmiotowi."
+  },
+  {
+   "term": "Rodzaje funduszy: FIO, SFIO, FIZ",
+   "cat": "Fundusze",
+   "refs": [
+    "14"
+   ],
+   "aliases": [
+    "fundusz otwarty",
+    "fundusz zamknięty",
+    "SFIO",
+    "FIZ"
+   ],
+   "plain": "Fundusz może być utworzony tylko przez TFI jako fundusz inwestycyjny otwarty (FIO), specjalistyczny fundusz inwestycyjny otwarty (SFIO) albo fundusz inwestycyjny zamknięty (FIZ). Otwarte zbywają i odkupują jednostki uczestnictwa na bieżąco; zamknięte emitują certyfikaty inwestycyjne."
+  },
+  {
+   "term": "Alternatywny fundusz inwestycyjny (AFI)",
+   "cat": "Fundusze",
+   "refs": [
+    "2 pkt 10a"
+   ],
+   "aliases": [
+    "AFI",
+    "fundusze alternatywne"
+   ],
+   "plain": "Instytucja wspólnego inwestowania zbierająca aktywa od wielu inwestorów w celu lokowania ich według określonej polityki inwestycyjnej, inna niż fundusz typu UCITS. Kategoria wprowadzona w 2016 r. przy wdrażaniu unijnej dyrektywy AIFMD."
+  },
+  {
+   "term": "Alternatywna spółka inwestycyjna (ASI)",
+   "cat": "Fundusze",
+   "refs": [
+    "8a"
+   ],
+   "aliases": [
+    "ASI"
+   ],
+   "plain": "AFI działający w formie spółki handlowej – sp. z o.o., spółki akcyjnej, spółki europejskiej lub spółki komandytowej/komandytowo-akcyjnej. Popularna forma m.in. dla funduszy venture capital."
+  }
+ ]
+}

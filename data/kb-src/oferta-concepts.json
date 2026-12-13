@@ -1,0 +1,63 @@
+{
+ "_info": "Kuratorowany słownik pojęć – objaśnienia redakcyjne; brzmienie przepisów dołącza scripts/build_glossary.py.",
+ "concepts": [
+  {
+   "term": "Oferta publiczna",
+   "cat": "Spółki publiczne i oferta",
+   "refs": [
+    "4 pkt 4a"
+   ],
+   "aliases": [
+    "IPO",
+    "prospekt"
+   ],
+   "plain": "Definicja pochodzi z unijnego rozporządzenia prospektowego 2017/1129 (art. 2 lit. d): komunikat skierowany do osób w dowolnej formie, zawierający informacje o warunkach oferty i papierach, wystarczające do podjęcia decyzji o ich nabyciu. Z ofertą publiczną wiąże się co do zasady obowiązek prospektu."
+  },
+  {
+   "term": "Spółka publiczna",
+   "cat": "Spółki publiczne i oferta",
+   "refs": [
+    "4 pkt 20"
+   ],
+   "aliases": [
+    "spółka giełdowa"
+   ],
+   "plain": "Spółka, której co najmniej jedna akcja jest dopuszczona do obrotu na rynku regulowanym lub wprowadzona do alternatywnego systemu obrotu w Polsce. Status ten nakłada obowiązki informacyjne i reguły dotyczące znacznych pakietów akcji."
+  },
+  {
+   "term": "Zawiadomienie o zmianie udziału w głosach",
+   "cat": "Spółki publiczne i oferta",
+   "refs": [
+    "69"
+   ],
+   "aliases": [
+    "znaczne pakiety akcji",
+    "próg 5%"
+   ],
+   "plain": "Kto osiągnie, przekroczy lub zejdzie poniżej progów 5%, 10%, 15%, 20%, 25%, 33%, 33⅓%, 50%, 75% albo 90% głosów w spółce publicznej, musi zawiadomić KNF i spółkę. Dzięki temu rynek wie, kto kontroluje spółkę."
+  },
+  {
+   "term": "Wezwanie",
+   "cat": "Spółki publiczne i oferta",
+   "refs": [
+    "73"
+   ],
+   "aliases": [
+    "wezwanie do zapisywania się na sprzedaż",
+    "przejęcie spółki"
+   ],
+   "plain": "Po przekroczeniu 50% głosów w spółce publicznej akcjonariusz musi w ciągu 3 miesięcy ogłosić wezwanie na wszystkie pozostałe akcje – chroni to akcjonariuszy mniejszościowych przy zmianie kontroli. Od 30 maja 2022 r. to jedyny próg obowiązkowego wezwania (wcześniej: 10% w 60 dni, 33% i 66%)."
+  },
+  {
+   "term": "Wycofanie akcji z obrotu",
+   "cat": "Spółki publiczne i oferta",
+   "refs": [
+    "91"
+   ],
+   "aliases": [
+    "delisting"
+   ],
+   "plain": "Spółka publiczna może zejść z giełdy lub z ASO tylko za zezwoleniem KNF. Wniosek wymaga m.in. uchwały walnego zgromadzenia podjętej większością 9/10 głosów przy obecności akcjonariuszy reprezentujących co najmniej połowę kapitału (art. 91 ust. 3) oraz spełnienia dalszych warunków chroniących akcjonariuszy (ust. 4–5, 9 i 10)."
+  }
+ ]
+}
