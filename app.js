@@ -327,6 +327,8 @@
             <ol>${law.keyChanges.map((k) => `<li>${esc(k)}</li>`).join("")}</ol>
           </div>
 
+          <div id="lit-card"></div>
+
           <div class="card">
             <h2>Punkt wyjścia: stan pierwotny</h2>
             <p>${esc(law.original.lead)}</p>
@@ -352,6 +354,27 @@
         </div>
       </div>`;
     renderLawData(law, ms);
+    renderLawLit(law);
+  }
+
+  async function renderLawLit(law) {
+    const el = document.getElementById("lit-card");
+    const lits = await loadLit();
+    if (!document.body.contains(el)) return;
+    const blocks = lits.map((l) => {
+      const nums = (l.links.laws || {})[law.id] || [];
+      if (!nums.length) return "";
+      const items = nums.map((n) => {
+        const se = litSection(l, n);
+        if (!se) return "";
+        const next = l.sections[l.sections.indexOf(se) + 1];
+        const end = next ? Math.max(se.page, next.page - 1) : se.page;
+        const ch = litChapter(l, se.page);
+        return `<li>${litLink(l, se.page, `${esc(se.num)}. ${esc(se.title)}`)} <span class="muted small">s. ${se.page}${end > se.page ? `–${end}` : ""}${ch ? ` · ${esc(ch.authors)}` : ""}</span></li>`;
+      }).join("");
+      return `<p class="small"><b>${esc(l.title)}</b> (${esc(l.publisher)}, ${l.year})</p><ul class="points">${items}</ul><p class="muted small">${litLicense(l)}</p>`;
+    }).join("");
+    el.innerHTML = blocks ? `<div class="card"><h2>Do poczytania – teoria i kontekst</h2><p class="muted small">Rozdziały publikacji naukowych w otwartym dostępie, które objaśniają ten obszar od strony ekonomicznej. Podręcznik opisuje mechanizmy ogólnie – w kwestiach szczegółowych wiążący jest aktualny tekst ustawy.</p>${blocks}</div>` : "";
   }
 
   async function renderLawData(law, ms) {
@@ -507,10 +530,12 @@
         <p><b>1. Dane z API Sejmu (na żywo).</b> Dla każdej ustawy strona pobiera z <code>api.sejm.gov.pl/eli/acts/…</code> listę aktów zmieniających i tekstów jednolitych. Wykresy liczą akty zmieniające według roku ich ogłoszenia (z identyfikatora ELI, np. <code>DU/2023/1270</code>). Panel „Prace w Sejmie” korzysta z <code>/sejm/term${TERM}/processes</code> i filtruje procesy słowami kluczowymi.</p>
         <p><b>2. Opracowanie redakcyjne.</b> Stan pierwotny, kamienie milowe z porównaniem „było → jest” i podsumowania najważniejszych zmian zostały przygotowane ręcznie (plik <code>data/laws.js</code>). Mają charakter informacyjny i warto je weryfikować z tekstem w ISAP.</p>
         <p><b>3. Baza wiedzy (zakładka „Słownik”).</b> Aktualne teksty ujednolicone ustaw (typ „U” w API, ten sam plik co w ISAP) są dzielone na działy, rozdziały i artykuły (<code>scripts/build_glossary.py</code>). Automatycznie wyodrębniane są definicje ustawowe („Ilekroć w ustawie jest mowa o…”, „Użyte w ustawie określenia oznaczają…”, „Przez … rozumie się…”). Dla ustawy o finansach publicznych dodano ręcznie opracowane objaśnienia kluczowych pojęć – brzmienie przepisu przy każdym pojęciu pochodzi wprost z tekstu ustawy. Wyszukiwarka rozumie odmianę wyrazów i proste synonimy (np. „gmina” → „jednostka samorządu terytorialnego”, „ulga” → „odliczenie”).</p>
+        <p><b>4. Literatura.</b> Publikacje naukowe w otwartym dostępie są dzielone na strony (z numeracją wydania drukowanego) wraz ze skorowidzem i strukturą rozdziałów (<code>scripts/build_literature.py</code>). Przy pojęciach pokazywane są krótkie cytaty z dokładnym przypisem i odnośnikiem do oryginału; każdy cytat jest automatycznie sprawdzany co do słowa z tekstem publikacji. Tekst nie jest modyfikowany ani streszczany. Obecnie: <i>Finansomania. Podstawy wiedzy o finansach</i>, wyd. 2 zm., Wydawnictwo UEP, Poznań 2025 (<a href="https://doi.org/10.18559/978-83-8211-289-4" target="_blank" rel="noopener">DOI 10.18559/978-83-8211-289-4</a>), licencja <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pl" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a>.</p>
         <h2>Ograniczenia</h2>
         <ul class="points">
           <li>Jeden akt zmieniający może wprowadzać drobną poprawkę albo całą reformę – liczba nowelizacji mierzy <i>częstotliwość</i>, a nie <i>wagę</i> zmian. Wagę oddają oznaczenia reform (romby) i opisy.</li>
           <li>Wiele zmian w prawie finansowym wchodzi „bokiem” – przez ustawy okołobudżetowe, specustawy (np. covidowe) czy bezpośrednio stosowane rozporządzenia UE.</li>
+          <li>Podręcznik opisuje stan prawny z chwili wydania i często upraszcza (np. art. 243 UFP) – tam, gdzie to istotne, przy cytacie jest uwaga redakcyjna.</li>
           <li>Wzory matematyczne (np. reguła wydatkowa, art. 243 UFP) nie są czytelne po konwersji z PDF – w bazie wiedzy zastąpiono je odesłaniem do PDF.</li>
           <li>Jeśli przeglądarka nie może połączyć się z API, strona korzysta z kopii <code>data/cache.json</code> (jeśli ją wygenerowano), a w ostateczności pokazuje samo opracowanie.</li>
         </ul>
@@ -583,6 +608,55 @@
   const fmtLegal = (text, kbId, known, q) => text.split("\n").map((p) => `<p class="legal-p ${/^\d+[a-z]*\)|^[a-z]\)|^–/.test(p) ? "ind" : ""}">${linkRefs(q ? highlight(p, q) : esc(p), kbId, known)}</p>`).join("");
 
 
+  // ---------- literatura (publikacje naukowe w otwartym dostępie) ----------
+  let litPromise;
+  function loadLit() {
+    if (!litPromise) {
+      litPromise = (async () => {
+        const idx = await (await fetch("data/lit/index.json")).json();
+        return Promise.all(idx.map(async (m) => ({
+          ...(await (await fetch(`data/lit/${m.id}.json`)).json()),
+          links: await (await fetch(`data/lit/${m.id}-links.json`)).json(),
+        })));
+      })().catch(() => []);
+    }
+    return litPromise;
+  }
+  const litChapter = (lit, page) => [...lit.chapters].reverse().find((c) => c.page <= page);
+  const litSection = (lit, num) => lit.sections.find((x) => x.num === num);
+  // numer strony w druku → numer strony w PDF (przesunięcie z pierwszej zapisanej strony)
+  const litPdf = (lit, page) => `${lit.url}#page=${page + (lit.pages[0].pdfPage - lit.pages[0].page)}`;
+  function litCite(lit, page) {
+    const ch = litChapter(lit, page);
+    return `${ch ? `${ch.authors}, rozdz. ${ch.num}. ${ch.title}, w: ` : ""}${lit.title}, ${lit.edition.toLowerCase()}, ${lit.publisher}, ${lit.year}, s. ${page}`;
+  }
+  const litLink = (lit, page, label) => `<a href="${esc(litPdf(lit, page))}" target="_blank" rel="noopener">${label || `PDF, s. ${page}`} ↗</a>`;
+  const litLicense = (lit) => `Licencja <a href="${esc(lit.licenseUrl)}" target="_blank" rel="noopener">${esc(lit.license)}</a> · <a href="${esc(lit.doi)}" target="_blank" rel="noopener">DOI</a>`;
+
+  /** Wspólna punktacja dopasowania tekstu: trafione słowa, fraza, gęstość. Zwraca null, gdy za mało trafień. */
+  function textScore(text, ms, phrase) {
+    const f = fold(text);
+    const n = ms.filter((alts) => alts.some((m) => m.test(f))).length;
+    if (!enough(n, ms)) return null;
+    const ph = phrase ? (f.match(phrase) || []).length : 0;
+    const occ = ms.reduce((acc, alts) => acc + alts.reduce((x, m) => x + (f.match(new RegExp(m.source, "g")) || []).length, 0), 0);
+    return n * 10 + Math.min(ph, 5) * 6 + Math.min(occ / Math.max(f.length / 1000, 1), 8);
+  }
+  const phraseOf = (ms) => (ms.length > 1 ? new RegExp(ms.map((alts) => "(?:" + alts.map((m) => m.source.replace("(^|[^a-z0-9])", "")).join("|") + ")[a-z]*").join("[^a-z0-9]+(?:[a-z]+[^a-z0-9]+)?"), "g") : null);
+
+  function searchLit(lit, q) {
+    const ms = queryMatchers(q);
+    if (!ms.length) return { pages: [], terms: [], best: 0 };
+    const phrase = phraseOf(ms);
+    const pages = lit.pages.map((p) => [p, textScore(p.text, ms, phrase)]).filter(([, x]) => x !== null).sort((a, b) => b[1] - a[1]);
+    const terms = lit.index.filter((e) => hits(e.term, ms) === ms.length);
+    return { pages: pages.map(([p]) => p), terms, best: (pages[0] ? pages[0][1] : 0) + (terms.length ? 12 : 0) };
+  }
+  function litResultsHtml(lit, q, res, limit) {
+    return `${res.terms.length ? `<div class="chips">${res.terms.map((e) => `<span class="chip">Skorowidz: ${highlight(e.term, q)} – s. ${e.pages.map((pg) => litLink(lit, pg, String(pg))).join(", ")}</span>`).join("")}</div>` : ""}
+      ${res.pages.slice(0, limit).map((p) => { const ch = litChapter(lit, p.page); const se = litSection(lit, p.section); return `<div class="proc"><span class="proc-title">s. ${p.page}</span> <span class="proc-meta">${esc(se ? `${se.num}. ${se.title}` : ch ? `${ch.num}. ${ch.title}` : "")}${ch ? ` · ${esc(ch.authors)}` : ""}</span> · ${litLink(lit, p.page, "otwórz stronę")}<div class="small">${highlight(snippet(p.text, q), q)}</div></div>`; }).join("")}`;
+  }
+
   /** Wyszukiwanie w jednej bazie: pojęcia (ranking), definicje ustawowe, artykuły. */
   function searchKB(kb, q, cat) {
     const ms = queryMatchers(q);
@@ -600,15 +674,8 @@
     const cs = kb.concepts.filter((c) => !cat || c.cat === cat).map((c) => [c, score(c)]).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]).map(([c]) => c);
     const ds = kb.definitions.map((d) => [d, hits(d.term, ms) * 2 + hits(d.def, ms)]).filter(([d]) => hits(d.term + " " + d.def, ms) === ms.length).sort((a, b) => b[1] - a[1]).map(([d]) => d);
     // artykuły: liczba trafionych słów + premia za frazę (słowa obok siebie) + gęstość wystąpień
-    const phrase = ms.length > 1 ? new RegExp(ms.map((alts) => "(?:" + alts.map((m) => m.source.replace("(^|[^a-z0-9])", "")).join("|") + ")[a-z]*").join("[^a-z0-9]+(?:[a-z]+[^a-z0-9]+)?"), "g") : null;
-    const scored = kb.articles.filter((a) => !a.repealed).map((a) => {
-      const f = fold(a.text);
-      const n = ms.filter((alts) => alts.some((m) => m.test(f))).length;
-      if (!enough(n, ms)) return null;
-      const ph = phrase ? (f.match(phrase) || []).length : 0;
-      const occ = ms.reduce((acc, alts) => acc + alts.reduce((x, m) => x + (f.match(new RegExp(m.source, "g")) || []).length, 0), 0);
-      return [a, n * 10 + Math.min(ph, 5) * 6 + Math.min(occ / Math.max(f.length / 1000, 1), 8)];
-    }).filter(Boolean).sort((x, y) => y[1] - x[1]);
+    const phrase = phraseOf(ms);
+    const scored = kb.articles.filter((a) => !a.repealed).map((a) => [a, textScore(a.text, ms, phrase)]).filter(([, x]) => x !== null).sort((x, y) => y[1] - x[1]);
     // trafność całej ustawy: najlepszy artykuł + premie za pojęcie i definicję
     const fullConcept = cs.some((c) => hits([c.term, ...c.aliases, c.plain].join(" "), ms) === ms.length);
     const best = (scored[0] ? scored[0][1] : 0) + (fullConcept ? 30 : 0) + (ds.length ? 12 : 0);
@@ -636,10 +703,15 @@
         return;
       }
       out.innerHTML = `<div class="skeleton" style="height:120px"></div>`;
-      const kbs = await Promise.all(index.map((x) => loadKB(x.id)));
+      const [kbs, lits] = await Promise.all([Promise.all(index.map((x) => loadKB(x.id))), loadLit()]);
       if (input.value.trim() !== q) return; // użytkownik pisze dalej
-      const res = kbs.map((kb) => ({ kb, ...searchKB(kb, q) })).filter((r) => r.cs.length + r.ds.length + r.as.length).sort((a, b) => b.best - a.best);
-      out.innerHTML = res.length ? res.map(({ kb, cs, ds, as }) => {
+      const res = [
+        ...kbs.map((kb) => ({ kb, ...searchKB(kb, q) })).filter((r) => r.cs.length + r.ds.length + r.as.length),
+        ...lits.map((lit) => ({ lit, ...searchLit(lit, q) })).filter((r) => r.pages.length + r.terms.length),
+      ].sort((a, b) => b.best - a.best);
+      out.innerHTML = res.length ? res.map((r) => {
+        if (r.lit) return `<div class="kb-group lit-group"><div class="law-head"><h3 style="margin:0">📖 ${esc(r.lit.title)}</h3><span class="tag">Literatura · ${r.pages.length} str.</span></div><p class="muted small">${esc(r.lit.publisher)}, ${r.lit.year} · ${litLicense(r.lit)}</p>${litResultsHtml(r.lit, q, r, 3)}</div>`;
+        const { kb, cs, ds, as } = r;
         const known = new Set(kb.articles.map((a) => a.art));
         return `<div class="kb-group">
           <div class="law-head"><h3 style="margin:0">${esc(kb.name)}</h3><a class="btn" href="#/slownik/${kb.id}?q=${encodeURIComponent(q)}">Wszystkie wyniki w tej ustawie →</a></div>
@@ -690,6 +762,11 @@
       return;
     }
 
+    const lits = await loadLit();
+    const litBox = (c) => {
+      const refs = lits.flatMap((l) => (((l.links.concepts || {})[kbId] || {})[c.term] || []).map((r) => ({ l, r })));
+      return refs.length ? `<div class="lit"><div class="legal-ref">W literaturze</div>${refs.map(({ l, r }) => `<blockquote>„${esc(r.quote)}”</blockquote><div class="small muted">${esc(litCite(l, r.page))} · ${litLink(l, r.page)}</div>${r.note ? `<div class="small lit-note">Uwaga redakcyjna: ${esc(r.note)}</div>` : ""}`).join("")}<div class="small muted" style="margin-top:6px">${litLicense(refs[0].l)}</div></div>` : "";
+    };
     const conceptCard = (c, q, open) => `
       <div class="card concept" id="c-${esc(c.term)}">
         <div class="law-head"><h3 style="margin:0">${q ? highlight(c.term, q) : esc(c.term)}</h3><span class="tag">${esc(c.cat)}</span></div>
@@ -698,6 +775,7 @@
         <details ${open ? "open" : ""}><summary>Brzmienie przepisu: ${c.provisions.map((p) => esc(p.ref)).join(", ")}</summary>
           ${c.provisions.map((p) => `<div class="legal"><div class="legal-ref"><a href="#/slownik/${kbId}/art/${p.art}">${esc(p.ref)}</a></div>${fmtLegal(p.text.length > 2500 ? p.text.slice(0, 2500) + " …" : p.text, kbId, known)}</div>`).join("")}
         </details>
+        ${litBox(c)}
         ${c.usedIn.length ? `<div class="muted small" style="margin-top:8px">Występuje lub jest przywoływane w ${c.usedIn.length} innych artykułach: ${c.usedIn.slice(0, 12).map((n) => `<a href="#/slownik/${kbId}/art/${n}">${n}</a>`).join(", ")}${c.usedIn.length > 12 ? " …" : ""}</div>` : ""}
       </div>`;
 
@@ -743,7 +821,8 @@
         ${cs.slice(0, 8).map((c) => conceptCard(c, q, false)).join("")}
         ${ds.length ? `<h3 class="cat-h">Definicje ustawowe</h3>${ds.map((d) => `<div class="proc"><b>${highlight(d.term, q)}</b> – ${highlight(d.def.slice(0, 400), q)} <a href="#/slownik/${kbId}/art/${d.art}">${esc(d.ref)}</a></div>`).join("")}` : ""}
         ${as.length ? `<h3 class="cat-h">Przepisy zawierające szukane słowa (${as.length})</h3>${as.slice(0, 60).map((a) => `<div class="proc"><a class="proc-title" href="#/slownik/${kbId}/art/${a.art}">Art. ${esc(a.art)}</a> <span class="proc-meta">${esc(a.rozdzial || a.dzial)}</span><div class="small">${highlight(snippet(a.text, q), q)}</div></div>`).join("")}${as.length > 60 ? `<p class="muted small">Pokazano 60 z ${as.length} – doprecyzuj zapytanie.</p>` : ""}` : ""}
-        ${!cs.length && !ds.length && !as.length ? `<p class="muted">Brak wyników. Spróbuj krótszego lub innego sformułowania.</p>` : ""}`;
+        ${!cs.length && !ds.length && !as.length ? `<p class="muted">Brak wyników w ustawie. Spróbuj krótszego lub innego sformułowania.</p>` : ""}
+        ${lits.map((l) => { const r = searchLit(l, q); return r.pages.length || r.terms.length ? `<h3 class="cat-h">W literaturze: ${esc(l.title)} (${r.pages.length} str.)</h3>${litResultsHtml(l, q, r, 5)}` : ""; }).join("")}`;
     };
     let t;
     document.getElementById("kq").addEventListener("input", () => { clearTimeout(t); t = setTimeout(render, 150); });

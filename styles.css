@@ -183,3 +183,9 @@ button.btn { font: inherit; font-size: .9rem; }
 mark { background: color-mix(in srgb, var(--amber) 35%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
 .kb-group { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
 .kb-group:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* Literatura */
+.lit { margin-top: 10px; border-left: 3px solid var(--amber); background: color-mix(in srgb, var(--amber) 7%, var(--surface)); border-radius: 6px; padding: 10px 14px; }
+.lit blockquote { margin: 6px 0 2px; font-family: var(--serif); font-style: italic; }
+.lit-note { margin-top: 4px; color: var(--accent); }
+.lit-group h3 { font-family: var(--serif); }

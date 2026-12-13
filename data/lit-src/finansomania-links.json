@@ -1,0 +1,41 @@
+{
+  "_info": "Ręcznie dobrane powiązania: pojęcie → strona i początek cytatu (anchor). Skrypt sprawdza, czy anchor występuje dosłownie na stronie, i cytuje od niego do końca zdania (sentences: liczba zdań). 'laws' – które podrozdziały publikacji dotyczą danej ustawy na stronie.",
+  "concepts": {
+    "ufp": {
+      "Finanse publiczne": [{ "page": 37, "anchor": "Finansowanie zadań publicznych jest domeną finansów publicznych" }],
+      "Dochody publiczne": [{ "page": 38, "anchor": "Dochody publiczne to bezzwrotne źródła finansowania" }],
+      "Przychody a dochody": [{ "page": 41, "anchor": "Przychody budżetowe są to wpływy o charakterze zwrotnym" }, { "page": 38, "anchor": "Przychody publiczne są uzyskiwane ze sprzedaży papierów wartościowych" }],
+      "Wydatki i rozchody publiczne": [{ "page": 36, "anchor": "Z kolei wydatki publiczne związane są bezpośrednio" }],
+      "Sektor finansów publicznych": [{ "page": 32, "anchor": "W Polsce trzon tego sektora stanowi sektor finansów publicznych" }],
+      "Państwowy dług publiczny": [{ "page": 59, "anchor": "Natomiast państwowy dług publiczny to nominalne zadłużenie jednostek sfp" }, { "page": 59, "anchor": "Warto w tym miejscu zwrócić uwagę na różnicę pomiędzy długiem Skarbu Państwa", "sentences": 2 }],
+      "Procedury ostrożnościowe i sanacyjne": [{ "page": 61, "anchor": "Ustalono w niej progi odnoszące się do relacji długu do PKB", "sentences": 2 }, { "page": 61, "anchor": "W latach 1998–2013 obowiązywały trzy limity ostrożnościowe", "sentences": 2 }],
+      "Program sanacyjny": [{ "page": 61, "anchor": "Natomiast po przekroczeniu progu 60% PKB" }],
+      "Potrzeby pożyczkowe budżetu państwa": [{ "page": 52, "anchor": "Deficyt budżetu państwa i inne potrzeby pożyczkowe budżetu państwa mogą być pokryte" }],
+      "Bon skarbowy": [{ "page": 94, "anchor": "Bony skarbowe (ang. treasury bill" }],
+      "Obligacja skarbowa": [{ "page": 99, "anchor": "Wśród emitentów obligacji najbardziej znany w Polsce jest Skarb Państwa" }],
+      "Skarbowy papier oszczędnościowy": [{ "page": 99, "anchor": "Obligacje detaliczne są dostępne dla indywidualnych inwestorów" }],
+      "Ustawa budżetowa": [{ "page": 36, "anchor": "Jest on uchwalany przez parlament w formie ustawy budżetowej" }, { "page": 37, "anchor": "Budżet jest planem finansowym państwa, a Skarb Państwa" }],
+      "Zawartość budżetu państwa": [{ "page": 36, "anchor": "Budżet państwa to plan finansowy państwa" }],
+      "Deficyt budżetu państwa": [{ "page": 52, "anchor": "Dodatnia różnica pomiędzy dochodami a wydatkami budżetowymi", "sentences": 2 }, { "page": 52, "anchor": "Deficyt budżetowy nie jest wielkością jednoznaczną", "sentences": 2 }],
+      "Deficyt sektora finansów publicznych": [{ "page": 52, "anchor": "Deficyt budżetowy nie jest wielkością jednoznaczną", "sentences": 2 }],
+      "Budżet środków europejskich": [{ "page": 37, "anchor": "Budżet środków europejskich (bśe) jest rocznym planem" }],
+      "Stabilizująca reguła wydatkowa": [{ "page": 61, "anchor": "W związku z wprowadzeniem stabilizującej reguły wydatkowej" }],
+      "Dotacja": [{ "page": 48, "anchor": "Z kolei dotacje to kwoty wypłacane ze środków publicznych", "sentences": 2 }],
+      "Budżet JST i uchwała budżetowa": [{ "page": 55, "anchor": "Podstawą gospodarki jst jest budżet jednostki samorządu terytorialnego" }],
+      "Indywidualny wskaźnik zadłużenia": [{ "page": 58, "anchor": "Państwo ustala, na jaką kwotę maksymalnie może się zadłużyć każda jst", "sentences": 3, "note": "Uproszczenie podręcznikowe: art. 243 UFP nie ogranicza wprost kwoty długu, lecz roczne obciążenie jego obsługą (spłaty rat i odsetki) w relacji do dochodów." }],
+      "Dochody i wydatki bieżące JST": [{ "page": 47, "anchor": "Najstarszy, a zarazem najczęściej stosowany ich podział", "sentences": 2 }]
+    }
+  },
+  "laws": {
+    "ufp": ["2.1", "2.2", "2.4", "2.6", "2.8"],
+    "jst": ["2.7"],
+    "op": ["2.2"],
+    "pit": ["2.2"],
+    "cit": ["2.2"],
+    "vat": ["2.2"],
+    "akcyza": ["2.2"],
+    "bank": ["3.1", "3.2", "3.3", "3.4"],
+    "oif": ["4.1", "4.2", "4.3"],
+    "ppk": ["7.2.2"]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "finansomania",
+  "title": "Finansomania. Podstawy wiedzy o finansach",
+  "subtitle": "Podręcznik Ogólnopolskiej Olimpiady Wiedzy o Finansach „Finansomania”",
+  "edition": "Wydanie drugie zmienione",
+  "editors": "",
+  "publisher": "Wydawnictwo Uniwersytetu Ekonomicznego w Poznaniu",
+  "year": 2025,
+  "doi": "https://doi.org/10.18559/978-83-8211-289-4",
+  "url": "https://wydawnictwo.ue.poznan.pl/books/978-83-8211-289-4/978-83-8211-289-4.pdf",
+  "license": "CC BY-NC-ND 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pl",
+  "citation": "Finansomania. Podstawy wiedzy o finansach, wyd. 2 zm., Wydawnictwo Uniwersytetu Ekonomicznego w Poznaniu, Poznań 2025, DOI: 10.18559/978-83-8211-289-4",
+  "page_offset": 1,
+  "toc_pdf_pages": [4, 6],
+  "index_pdf_pages": [252, 256],
+  "content_first_page": 6,
+  "content_last_page": 250,
+  "max_refs_per_concept": 3
+}

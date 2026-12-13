@@ -1,0 +1,254 @@
+{
+ "concepts": {
+  "ufp": {
+   "Finanse publiczne": [
+    {
+     "page": 37,
+     "pdfPage": 38,
+     "section": "2.1",
+     "quote": "Finansowanie zadań publicznych jest domeną finansów publicznych rozumianych jako kompleks zjawisk występujących w życiu społeczno-gospodarczym, którego istotą jest gromadzenie środków publicznych i finansowanie z nich zadań publicznych."
+    }
+   ],
+   "Dochody publiczne": [
+    {
+     "page": 38,
+     "pdfPage": 39,
+     "section": "2.1",
+     "quote": "Dochody publiczne to bezzwrotne źródła finansowania działalności jednostek sfp."
+    }
+   ],
+   "Przychody a dochody": [
+    {
+     "page": 41,
+     "pdfPage": 42,
+     "section": "2.2",
+     "quote": "Przychody budżetowe są to wpływy o charakterze zwrotnym, które służą finansowaniu deficytu budżetowego."
+    },
+    {
+     "page": 38,
+     "pdfPage": 39,
+     "section": "2.1",
+     "quote": "Przychody publiczne są uzyskiwane ze sprzedaży papierów wartościowych, zaciągniętych pożyczek i kredytów oraz z prywatyzacji majątku."
+    }
+   ],
+   "Wydatki i rozchody publiczne": [
+    {
+     "page": 36,
+     "pdfPage": 37,
+     "section": "2.1",
+     "quote": "Z kolei wydatki publiczne związane są bezpośrednio z realizacją zadań publicznych, podczas gdy rozchody publiczne wiążą się raczej z zarządzaniem finansami w celu równoważenia przepływów."
+    }
+   ],
+   "Sektor finansów publicznych": [
+    {
+     "page": 32,
+     "pdfPage": 33,
+     "section": "2.1",
+     "quote": "W Polsce trzon tego sektora stanowi sektor finansów publicznych (sfp), który – umownie – dzieli się na trzy podsektory (tabela 2.1)."
+    }
+   ],
+   "Państwowy dług publiczny": [
+    {
+     "page": 59,
+     "pdfPage": 60,
+     "section": "2.8",
+     "quote": "Natomiast państwowy dług publiczny to nominalne zadłużenie jednostek sfp, ustalone po wyeliminowaniu ich wzajemnych zobowiązań, obejmuje on dług podsektora rządowego (w tym dług Skarbu Państwa), a także dług podsektora samorządowego i dług podsektora ubezpieczeń społecznych."
+    },
+    {
+     "page": 59,
+     "pdfPage": 60,
+     "section": "2.8",
+     "quote": "Warto w tym miejscu zwrócić uwagę na różnicę pomiędzy długiem Skarbu Państwa a państwowym długiem publicznym. Ten pierwszy obejmuje jedynie zadłużenie Skarbu Państwa, czyli budżetu państwa i wszystkich instytucji państwowych niemających osobowości prawnej."
+    }
+   ],
+   "Procedury ostrożnościowe i sanacyjne": [
+    {
+     "page": 61,
+     "pdfPage": 62,
+     "section": "2.8",
+     "quote": "Ustalono w niej progi odnoszące się do relacji długu do PKB: 55% oraz 60%*. Po przekroczeniu progu 55% PKB na kolejny rok budżetowy należy uchwalić projekt ustawy budżetowej, w której m.in. nie przewiduje się deficytu oraz wzrostu wynagrodzeń pracowników państwowej sfery budżetowej."
+    },
+    {
+     "page": 61,
+     "pdfPage": 62,
+     "section": "2.8",
+     "quote": "W latach 1998–2013 obowiązywały trzy limity ostrożnościowe, tj. 50% PKB, 55% PKB, 60% PKB. Od 2014 r. obowiązującymi limitami są przede wszystkim progi 55% PKB oraz 60% PKB."
+    }
+   ],
+   "Program sanacyjny": [
+    {
+     "page": 61,
+     "pdfPage": 62,
+     "section": "2.8",
+     "quote": "Natomiast po przekroczeniu progu 60% PKB wprowadza się szereg sankcji, m.in. zobowiązanie Rady Ministrów do przedstawienia Sejmowi programu sanacyjnego mającego na celu ograniczenie udziału państwowego długu publicznego w PKB poniżej 60%."
+    }
+   ],
+   "Potrzeby pożyczkowe budżetu państwa": [
+    {
+     "page": 52,
+     "pdfPage": 53,
+     "section": "2.6",
+     "quote": "Deficyt budżetu państwa i inne potrzeby pożyczkowe budżetu państwa mogą być pokryte przychodami z następujących źródeł: – z prywatyzacji majątku Skarbu Państwa, – ze sprzedaży skarbowych papierów wartościowych na rynku krajowym i zagranicznym, – z kredytów i pożyczek zaciągniętych w bankach krajowych i zagranicznych."
+    }
+   ],
+   "Bon skarbowy": [
+    {
+     "page": 94,
+     "pdfPage": 95,
+     "section": "4.3.1",
+     "quote": "Bony skarbowe (ang. treasury bill, T-bill) to krótkoterminowe papiery wartościowe na okaziciela emitowane przez Skarb Państwa reprezentowany przez Ministerstwo Skarbu lub Ministerstwo Finansów w celu zaspokojenia potrzeb pożyczkowych rządu związanych z występującymi niedoborami budżetowymi."
+    }
+   ],
+   "Obligacja skarbowa": [
+    {
+     "page": 99,
+     "pdfPage": 100,
+     "section": "4.3.2",
+     "quote": "Wśród emitentów obligacji najbardziej znany w Polsce jest Skarb Państwa, który poprzez emisję obligacji skarbowych pozyskuje środki na pokrycie deficytu budżetowego i na obsługę długu publicznego (stanowionego przez sumę deficytów z lat poprzednich)."
+    }
+   ],
+   "Skarbowy papier oszczędnościowy": [
+    {
+     "page": 99,
+     "pdfPage": 100,
+     "section": "4.3.2",
+     "quote": "Obligacje detaliczne są dostępne dla indywidualnych inwestorów (przeciętnego Kowalskiego), a ich wartość nominalna wynosi 100 zł lub 100 euro, lub wielokrotności tych kwot."
+    }
+   ],
+   "Ustawa budżetowa": [
+    {
+     "page": 36,
+     "pdfPage": 37,
+     "section": "2.1",
+     "quote": "Jest on uchwalany przez parlament w formie ustawy budżetowej na okres jednego roku budżetowego (w Polsce roku kalendarzowego)."
+    },
+    {
+     "page": 37,
+     "pdfPage": 38,
+     "section": "2.1",
+     "quote": "Budżet jest planem finansowym państwa, a Skarb Państwa jest osobą prawną reprezentującą państwo jako właściciela majątku."
+    }
+   ],
+   "Zawartość budżetu państwa": [
+    {
+     "page": 36,
+     "pdfPage": 37,
+     "section": "2.1",
+     "quote": "Budżet państwa to plan finansowy państwa, w którym zapisuje się przede wszystkim dochody i wydatki oraz przychody i rozchody państwa."
+    }
+   ],
+   "Deficyt budżetu państwa": [
+    {
+     "page": 52,
+     "pdfPage": 53,
+     "section": "2.6",
+     "quote": "Dodatnia różnica pomiędzy dochodami a wydatkami budżetowymi jest nazywana nadwyżką budżetową. Natomiast ujemna różnica pomiędzy dochodami a wydatkami jest określana mianem deficytu budżetowego."
+    },
+    {
+     "page": 52,
+     "pdfPage": 53,
+     "section": "2.6",
+     "quote": "Deficyt budżetowy nie jest wielkością jednoznaczną i w praktyce stosuje się kilka metod jego liczenia. Przez lata wykształciły się międzynarodowe standardy obliczania wielkości deficytu."
+    }
+   ],
+   "Deficyt sektora finansów publicznych": [
+    {
+     "page": 52,
+     "pdfPage": 53,
+     "section": "2.6",
+     "quote": "Deficyt budżetowy nie jest wielkością jednoznaczną i w praktyce stosuje się kilka metod jego liczenia. Przez lata wykształciły się międzynarodowe standardy obliczania wielkości deficytu."
+    }
+   ],
+   "Budżet środków europejskich": [
+    {
+     "page": 37,
+     "pdfPage": 38,
+     "section": "2.1",
+     "quote": "Budżet środków europejskich (bśe) jest rocznym planem dochodów i podlegających refundacji wydatków przeznaczonych na wykonanie programów finansowanych z udziałem środków europejskich (z wyłączeniem środków na Wspólną Politykę Rolną UE i na realizację projektów pomocy technicznej)."
+    }
+   ],
+   "Stabilizująca reguła wydatkowa": [
+    {
+     "page": 61,
+     "pdfPage": 62,
+     "section": "2.8",
+     "quote": "W związku z wprowadzeniem stabilizującej reguły wydatkowej ustanowiono dwa dodatkowe ograniczenia relacji PDP/PKB, tj. 48% oraz 43%, od których zależy wartość zastosowanej korekty kwoty wydatków."
+    }
+   ],
+   "Dotacja": [
+    {
+     "page": 48,
+     "pdfPage": 49,
+     "section": "2.5",
+     "quote": "Z kolei dotacje to kwoty wypłacane ze środków publicznych mające charakter jednostronnego świadczenia. Dotacje są udzielane w celu finansowania działalności ważnej z punktu widzenia interesu publicznego."
+    }
+   ],
+   "Budżet JST i uchwała budżetowa": [
+    {
+     "page": 55,
+     "pdfPage": 56,
+     "section": "2.7",
+     "quote": "Podstawą gospodarki jst jest budżet jednostki samorządu terytorialnego."
+    }
+   ],
+   "Indywidualny wskaźnik zadłużenia": [
+    {
+     "page": 58,
+     "pdfPage": 59,
+     "section": "2.7",
+     "quote": "Państwo ustala, na jaką kwotę maksymalnie może się zadłużyć każda jst. Ten limit to tzw. indywidualny wskaźnik zadłużenia. Ważne jest to, że dług jst wlicza się do całkowitego (tzw. państwowego) długu publicznego Polski.",
+     "note": "Uproszczenie podręcznikowe: art. 243 UFP nie ogranicza wprost kwoty długu, lecz roczne obciążenie jego obsługą (spłaty rat i odsetki) w relacji do dochodów."
+    }
+   ],
+   "Dochody i wydatki bieżące JST": [
+    {
+     "page": 47,
+     "pdfPage": 48,
+     "section": "2.4",
+     "quote": "Najstarszy, a zarazem najczęściej stosowany ich podział wyodrębnia wydatki majątkowe i wydatki bieżące. Wydatki majątkowe prowadzą do powiększenia majątku publicznego."
+    }
+   ]
+  }
+ },
+ "laws": {
+  "ufp": [
+   "2.1",
+   "2.2",
+   "2.4",
+   "2.6",
+   "2.8"
+  ],
+  "jst": [
+   "2.7"
+  ],
+  "op": [
+   "2.2"
+  ],
+  "pit": [
+   "2.2"
+  ],
+  "cit": [
+   "2.2"
+  ],
+  "vat": [
+   "2.2"
+  ],
+  "akcyza": [
+   "2.2"
+  ],
+  "bank": [
+   "3.1",
+   "3.2",
+   "3.3",
+   "3.4"
+  ],
+  "oif": [
+   "4.1",
+   "4.2",
+   "4.3"
+  ],
+  "ppk": [
+   "7.2.2"
+  ]
+ }
+}
