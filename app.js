@@ -694,19 +694,36 @@
     });
   }
 
-  async function viewSejm() {
+  // typy dokumentów i wnioskodawcy w procesach legislacyjnych Sejmu
+  const PROC_TYPES = [
+    { id: "ust", name: "Projekty ustaw", short: "projekty ustaw", test: (p) => p.documentType === "projekt ustawy", sejm: `https://www.sejm.gov.pl/Sejm${TERM}.nsf/agent.xsp?symbol=PROJNOWEUST&NrKadencji=${TERM}&Kol=D&Typ=UST`, sejmName: "Wniesione projekty ustaw" },
+    { id: "uch", name: "Projekty uchwał", short: "projekty uchwał", test: (p) => p.documentType === "projekt uchwały", sejm: `https://www.sejm.gov.pl/Sejm${TERM}.nsf/agent.xsp?symbol=PROJNOWEUCH&NrKadencji=${TERM}&Kol=D&Typ=UCH`, sejmName: "Wniesione projekty uchwał" },
+    { id: "inne", name: "Pozostałe", short: "pozostałe dokumenty", test: (p) => p.documentType !== "projekt ustawy" && p.documentType !== "projekt uchwały" },
+  ];
+  const INITIATORS = [
+    ["rzad", "Rząd", /^Rządowy/], ["posel", "Posłowie", /^Poselski/], ["komisja", "Komisja sejmowa", /^Komisyjny/],
+    ["senat", "Senat", /^Senacki/], ["prezydent", "Prezydent", /^Przedstawiony przez Prezydenta/], ["prezydium", "Prezydium Sejmu", /^Przedstawiony przez Prezydium/],
+    ["obywatele", "Obywatele", /^Obywatelski/],
+  ];
+  const initiatorOf = (p) => (INITIATORS.find(([, , re]) => re.test(p.title || "")) || ["inny", "Inny"])[1];
+  const STAGE_STYLE = (name) => (/^Uchwalono|Ustawa została|Podpisano|ogłoszon|Zakończenie prac/i.test(name) ? "ok" : /odrzuc|wycofan|niezgodn|Weto|Umorzono/i.test(name) ? "off" : "");
+
+  async function viewSejm(opts = {}) {
+    let typ = PROC_TYPES.some((t) => t.id === opts.typ) ? opts.typ : "ust";
     app.innerHTML = `
       <div class="page-head"><div>
         <div class="eyebrow">Prace w Sejmie · ${TERM}. kadencja</div>
         <h1>Monitoring procesów legislacyjnych</h1>
-        <p>Projekty dotyczące finansów publicznych, podatków, budżetu oraz rynku finansowego i kapitałowego, wyfiltrowane z API Sejmu. Tytuł projektu prowadzi do przebiegu procesu na stronie Sejmu, a numer Dz.U. – do ogłoszonego aktu.</p>
+        <p>Wniesione projekty ustaw i uchwał oraz inne dokumenty z zakresu finansów publicznych, podatków, budżetu i rynku finansowego, wyfiltrowane z API Sejmu. Kliknij „Przebieg”, aby zobaczyć etapy prac nad projektem.</p>
       </div></div>
+      <div class="filters" id="proc-type" role="tablist" aria-label="Rodzaj dokumentu" style="margin-bottom:14px"></div>
       <div class="stages" id="stages"></div>
       <div class="toolbar">
         <input type="search" id="proc-q" placeholder="Filtruj po tytule lub numerze druku, np. VAT, KSeF, budżet…" aria-label="Filtruj procesy">
         <select id="proc-cat" aria-label="Obszar"><option value="">Wszystkie obszary</option>${window.PROCESS_CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
+        <select id="proc-init" aria-label="Wnioskodawca"><option value="">Wszyscy wnioskodawcy</option>${INITIATORS.map(([, n]) => `<option>${esc(n)}</option>`).join("")}<option>Inny</option></select>
         <select id="proc-status" aria-label="Etap"><option value="">Wszystkie etapy</option><option value="open">W toku</option><option value="passed">Uchwalone</option><option value="published">Ogłoszone w Dz.U.</option></select>
-        <select id="proc-sort" aria-label="Sortowanie"><option value="change">Ostatnio zmieniane</option><option value="start">Najnowsze projekty</option></select>
+        <select id="proc-sort" aria-label="Sortowanie"><option value="start">Data wpływu – najnowsze</option><option value="change">Ostatnio zmieniane</option></select>
       </div>
       <div class="mon"><div class="count" id="proc-count"></div><div id="procs"><div class="skeleton"></div></div></div>`;
     let procs;
@@ -722,37 +739,77 @@
     const fin = (Array.isArray(procs) ? procs : [])
       .map((p) => ({ ...p, cat: cats.find((c) => c.re.test(p.title || "")) }))
       .filter((p) => p.cat)
-      .map((p) => ({ ...p, stage: stageOf(p) }));
-    const cnt = (st) => fin.filter((p) => p.stage === st).length;
+      .map((p) => ({ ...p, stage: stageOf(p), init: initiatorOf(p), type: PROC_TYPES.find((t) => t.test(p)).id }));
+    const typeEl = document.getElementById("proc-type");
     const stagesEl = document.getElementById("stages");
-    stagesEl.innerHTML = [["", "Wszystkie projekty", fin.length], ["open", "W toku", cnt("open")], ["passed", "Uchwalone", cnt("passed")], ["published", "Ogłoszone w Dz.U.", cnt("published")]]
-      .map(([v, l, n]) => `<button type="button" class="stage${v === "" ? " on" : ""}" data-v="${v}"><b>${n}</b><span>${v ? `<span class="status ${v === "open" ? "pending" : "ok"}">${l}</span>` : l}</span></button>`).join("");
+    const drawTypes = () => {
+      typeEl.innerHTML = PROC_TYPES.map((t) => `<button type="button" role="tab" aria-selected="${t.id === typ}" class="${t.id === typ ? "on" : ""}" data-t="${t.id}">${t.name}<span class="n">${fin.filter((p) => p.type === t.id).length}</span></button>`).join("");
+      const t = PROC_TYPES.find((x) => x.id === typ);
+      const pool = fin.filter((p) => p.type === typ);
+      const cnt = (st) => pool.filter((p) => p.stage === st).length;
+      stagesEl.innerHTML = [["", `Wszystkie ${t.short}`, pool.length], ["open", "W toku", cnt("open")], ["passed", "Uchwalone", cnt("passed")], ["published", "Ogłoszone w Dz.U.", cnt("published")]]
+        .map(([v, l, n]) => `<button type="button" class="stage" data-v="${v}"><b>${n}</b><span>${v ? `<span class="status ${v === "open" ? "pending" : "ok"}">${l}</span>` : l}</span></button>`).join("") +
+        (t.sejm ? `<a class="small" style="align-self:center;margin-left:auto" href="${t.sejm}" target="_blank" rel="noopener">Pełna lista na stronie Sejmu: ${t.sejmName} ↗</a>` : "");
+    };
     const render = () => {
       const q = document.getElementById("proc-q").value.trim().toLowerCase();
       const sort = document.getElementById("proc-sort").value;
       const cat = document.getElementById("proc-cat").value;
+      const ini = document.getElementById("proc-init").value;
       const st = document.getElementById("proc-status").value;
       stagesEl.querySelectorAll(".stage").forEach((b) => b.classList.toggle("on", b.dataset.v === st));
-      const list = fin
+      const pool = fin.filter((p) => p.type === typ);
+      const key = (p) => String(sort === "start" ? p.processStartDate || p.documentDate : p.changeDate || p.processStartDate);
+      const list = pool
         .filter((p) => !q || (p.title || "").toLowerCase().includes(q) || String(p.number).includes(q))
         .filter((p) => !cat || p.cat.id === cat)
+        .filter((p) => !ini || p.init === ini)
         .filter((p) => !st || p.stage === st)
-        .sort((a, b) => String(sort === "start" ? b.processStartDate : b.changeDate || b.processStartDate).localeCompare(String(sort === "start" ? a.processStartDate : a.changeDate || a.processStartDate)));
-      document.getElementById("proc-count").textContent = `${list.length} z ${fin.length} projektów finansowych (spośród ${procs.length} procesów w kadencji)${list.length > 150 ? " · pokazano 150 – zawęź filtry" : ""}`;
+        .sort((a, b) => key(b).localeCompare(key(a)));
+      document.getElementById("proc-count").textContent = `${list.length} z ${pool.length} (${PROC_TYPES.find((x) => x.id === typ).name.toLowerCase()} w obszarze finansów; łącznie ${procs.length} procesów w kadencji)${list.length > 150 ? " · pokazano 150 – zawęź filtry" : ""}`;
       document.getElementById("procs").innerHTML = list.length ? `<table class="rtable">
-        <thead><tr><th>${sort === "start" ? "Wpłynął" : "Ostatnia zmiana"}</th><th>Druk</th><th>Projekt</th><th>Obszar</th><th>Etap</th><th>Akt</th></tr></thead><tbody>
+        <thead><tr><th>${sort === "start" ? "Data wpływu" : "Ostatnia zmiana"}</th><th>Druk</th><th>Projekt</th><th>Wnioskodawca</th><th>Obszar</th><th>Etap</th><th></th></tr></thead><tbody>
         ${list.slice(0, 150).map((p) => `<tr>
           <td class="num" data-l="Data">${fmtD(sort === "start" ? p.processStartDate || p.documentDate : p.changeDate || p.processStartDate)}</td>
-          <td class="num" data-l="Druk">${esc(p.number)}</td>
-          <td class="t"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.title)}</a><span class="sub">${p.documentType ? esc(p.documentType) + " · " : ""}wpłynął ${fmtD(p.processStartDate || p.documentDate)}</span></td>
+          <td class="num" data-l="Druk"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/druk.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.number)}</a></td>
+          <td class="t"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.title)}</a><span class="sub">${esc(p.documentType || "")}${sort === "start" ? (p.changeDate ? ` · ostatnia zmiana ${fmtD(p.changeDate)}` : "") : ` · wpłynął ${fmtD(p.processStartDate || p.documentDate)}`}${p.urgencyStatus && p.urgencyStatus !== "NORMAL" ? ` · <span class="status pending">pilny</span>` : ""}${p.UE === "YES" ? " · wykonanie prawa UE" : ""}${p.ELI ? ` · <a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : ""}</span></td>
+          <td data-l="Wnioskodawca">${esc(p.init)}</td>
           <td data-l="Obszar">${esc(p.cat.name)}</td>
           <td data-l="Etap" style="white-space:nowrap"><span class="status ${STAGE[p.stage][1]}">${STAGE[p.stage][0]}</span></td>
-          <td class="num" data-l="Akt">${p.ELI ? `<a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : `<span class="muted">–</span>`}</td>
-        </tr>`).join("")}</tbody></table>` : `<p class="muted" style="padding:12px 0">Brak projektów spełniających kryteria.</p>`;
+          <td class="r"><button type="button" class="btn" data-stages="${esc(p.number)}" aria-expanded="false">Przebieg</button></td>
+        </tr>`).join("")}</tbody></table>` : `<p class="muted" style="padding:12px 0">Brak dokumentów spełniających kryteria.</p>`;
     };
+    // rozwijany przebieg procesu (etapy z API Sejmu)
+    document.getElementById("procs").addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-stages]");
+      if (!b) return;
+      const tr = b.closest("tr");
+      const next = tr.nextElementSibling;
+      if (next && next.classList.contains("stages-row")) { next.remove(); b.setAttribute("aria-expanded", "false"); return; }
+      b.setAttribute("aria-expanded", "true");
+      tr.insertAdjacentHTML("afterend", `<tr class="stages-row"><td colspan="7"><p class="muted small">Ładowanie przebiegu…</p></td></tr>`);
+      const cell = tr.nextElementSibling.firstElementChild;
+      try {
+        const d = await getJSON(`/sejm/term${TERM}/processes/${encodeURIComponent(b.dataset.stages)}`);
+        const stages = (d && d.stages) || [];
+        cell.innerHTML = stages.length ? `<ol class="stage-list">${stages.map((s) => `<li><span class="d">${s.date ? fmtD(s.date) : ""}</span><span><span class="status ${STAGE_STYLE(s.stageName || "")}">${esc(s.stageName || "")}</span>${s.decision ? ` <span class="muted">– ${esc(s.decision)}</span>` : ""}</span></li>`).join("")}</ol>` : `<p class="muted small">Brak informacji o etapach.</p>`;
+      } catch (_) {
+        cell.innerHTML = `<p class="muted small">Nie udało się pobrać przebiegu z API Sejmu. <a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(b.dataset.stages)}" target="_blank" rel="noopener">Zobacz na stronie Sejmu ↗</a></p>`;
+      }
+    });
+    typeEl.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-t]");
+      if (!b) return;
+      typ = b.dataset.t;
+      history.replaceState(null, "", `#/sejm?typ=${typ}`);
+      document.getElementById("proc-status").value = "";
+      drawTypes();
+      render();
+    });
     stagesEl.addEventListener("click", (e) => { const b = e.target.closest(".stage"); if (!b) return; document.getElementById("proc-status").value = b.dataset.v; render(); });
     document.getElementById("proc-q").addEventListener("input", render);
-    ["proc-sort", "proc-cat", "proc-status"].forEach((id) => document.getElementById(id).addEventListener("change", render));
+    ["proc-sort", "proc-cat", "proc-init", "proc-status"].forEach((id) => document.getElementById(id).addEventListener("change", render));
+    drawTypes();
     render();
   }
 
@@ -799,7 +856,7 @@
       <article class="doc measure" style="max-width:none">
        <div class="measure">
         <h2>Warstwy danych</h2>
-        <p><b>1. Dane z API Sejmu (na żywo).</b> Dla każdej ustawy strona pobiera z <code>api.sejm.gov.pl/eli/acts/…</code> listę aktów zmieniających i tekstów jednolitych. Wykresy liczą akty zmieniające według roku ich ogłoszenia (z identyfikatora ELI, np. <code>DU/2023/1270</code>). Panel „Prace w Sejmie” korzysta z <code>/sejm/term${TERM}/processes</code> i filtruje procesy słowami kluczowymi.</p>
+        <p><b>1. Dane z API Sejmu (na żywo).</b> Dla każdej ustawy strona pobiera z <code>api.sejm.gov.pl/eli/acts/…</code> listę aktów zmieniających i tekstów jednolitych. Wykresy liczą akty zmieniające według roku ich ogłoszenia (z identyfikatora ELI, np. <code>DU/2023/1270</code>). Panel „Prace w Sejmie” korzysta z <code>/sejm/term${TERM}/processes</code> (te same dane co listy „Wniesione projekty ustaw” i „Wniesione projekty uchwał” na stronie Sejmu), dzieli je na projekty ustaw, projekty uchwał i pozostałe dokumenty, filtruje słowami kluczowymi z obszaru finansów, a wnioskodawcę ustala z tytułu projektu; przebieg prac pobiera z <code>/processes/{nr}</code>.</p>
         <p><b>2. Opracowanie redakcyjne.</b> Stan pierwotny, kamienie milowe z porównaniem „było → jest” i podsumowania najważniejszych zmian zostały przygotowane ręcznie (plik <code>data/laws.js</code>). Mają charakter informacyjny i warto je weryfikować z tekstem w ISAP.</p>
         <p><b>3. Baza wiedzy (zakładka „Słownik”).</b> Aktualne teksty ujednolicone ustaw (typ „U” w API, ten sam plik co w ISAP) są dzielone na działy, rozdziały i artykuły (<code>scripts/build_glossary.py</code>). Automatycznie wyodrębniane są definicje ustawowe („Ilekroć w ustawie jest mowa o…”, „Użyte w ustawie określenia oznaczają…”, „Przez … rozumie się…”). Dla ustawy o finansach publicznych dodano ręcznie opracowane objaśnienia kluczowych pojęć – brzmienie przepisu przy każdym pojęciu pochodzi wprost z tekstu ustawy. Wyszukiwarka rozumie odmianę wyrazów i proste synonimy (np. „gmina” → „jednostka samorządu terytorialnego”, „ulga” → „odliczenie”).</p>
         <p><b>4. Literatura.</b> Publikacje naukowe w otwartym dostępie są dzielone na strony (z numeracją wydania drukowanego) wraz ze skorowidzem i strukturą rozdziałów (<code>scripts/build_literature.py</code>). Przy pojęciach pokazywane są krótkie cytaty z dokładnym przypisem i odnośnikiem do oryginału; każdy cytat jest automatycznie sprawdzany co do słowa z tekstem publikacji. Tekst nie jest modyfikowany ani streszczany. Obecnie: <i>Finansomania. Podstawy wiedzy o finansach</i>, wyd. 2 zm., Wydawnictwo UEP, Poznań 2025 (<a href="https://doi.org/10.18559/978-83-8211-289-4" target="_blank" rel="noopener">DOI 10.18559/978-83-8211-289-4</a>), licencja <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pl" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a> – przechowywany jest pełny tekst do wyszukiwania. Druga publikacja: <i>Giełda Papierów Wartościowych i rynek kapitałowy</i>, red. M. Kachniewski, B. Majewski, P. Wasilewski, FERK i FPAKE, Warszawa 2008 – bez wolnej licencji, dlatego w serwisie są tylko jej spis treści, hasła słownika z numerami stron i krótkie cytaty (prawo cytatu); stan prawny z 2008 r. jest przy każdym cytacie zaznaczony.</p>
@@ -1182,7 +1239,7 @@
     let active = "overview";
     if (section === "ustawa" || section === "ustawy") { active = "laws"; viewLaw(param || LAWS[0].id); }
     else if (section === "slownik") { active = "glossary"; viewGlossary(param, sub, arg, opts); }
-    else if (section === "sejm") { active = "sejm"; viewSejm(); }
+    else if (section === "sejm") { active = "sejm"; viewSejm(opts); }
     else if (section === "szukaj") { active = "search"; viewSearch(); }
     else if (section === "metodologia") { active = "method"; viewMethod(); }
     else viewOverview();
