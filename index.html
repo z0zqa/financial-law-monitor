@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitor prawa finansowego – Polska</title>
+  <meta name="description" content="Analiza zmian w polskim prawie finansowym: finanse publiczne, podatki, rynek finansowy. Dane z API Sejmu RP (ELI).">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#/">
+        <span class="brand-mark" aria-hidden="true">§</span>
+        <span>
+          <strong>Monitor prawa finansowego</strong>
+          <small>Finanse publiczne · podatki · rynek finansowy</small>
+        </span>
+      </a>
+      <span id="source-status" class="pill pill-wait" title="Źródło danych">Łączenie z API Sejmu…</span>
+    </div>
+    <nav class="wrap tabs" aria-label="Sekcje">
+      <a href="#/" data-route="overview">Przegląd</a>
+      <a href="#/ustawy" data-route="laws">Ustawy</a>
+      <a href="#/sejm" data-route="sejm">Prace w Sejmie</a>
+      <a href="#/szukaj" data-route="search">Szukaj aktu</a>
+      <a href="#/metodologia" data-route="method">Metodologia</a>
+    </nav>
+  </header>
+
+  <main id="app" class="wrap" tabindex="-1"></main>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+
+  <footer class="site-footer wrap">
+    Dane o aktach i nowelizacjach: <a href="https://api.sejm.gov.pl" target="_blank" rel="noopener">API Sejmu RP</a> (ELI, ISAP).
+    Opisy zmian to opracowanie redakcyjne o charakterze informacyjnym – nie stanowią porady prawnej. Wiążący jest tekst ogłoszony w Dzienniku Ustaw.
+  </footer>
+
+  <script src="data/laws.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

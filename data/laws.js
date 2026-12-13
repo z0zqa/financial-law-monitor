@@ -1,0 +1,336 @@
+/*
+ * Kuratorowana warstwa redakcyjna: stan pierwotny ustaw, kamienie milowe
+ * i porównania „przed → po”. Dane liczbowe o nowelizacjach (wykresy) są
+ * pobierane na żywo z API Sejmu (ELI) – patrz app.js.
+ *
+ * Każda ustawa może mieć kilka identyfikatorów ELI (poprzednie ustawy
+ * regulujące ten sam obszar), aby wykres pokazywał historię „od początku”.
+ *
+ * Opisy mają charakter informacyjny – przed użyciem w pracy weryfikuj
+ * z tekstem aktu w ISAP / Dzienniku Ustaw.
+ */
+window.LAWS = [
+  {
+    id: "ufp",
+    name: "Ustawa o finansach publicznych",
+    short: "UFP",
+    category: "Finanse publiczne",
+    current: { title: "Ustawa z dnia 27 sierpnia 2009 r. o finansach publicznych", ref: "Dz.U. 2009 nr 157 poz. 1240", eli: "DU/2009/1240", isap: "WDU20091571240", inForce: "2010-01-01" },
+    lineage: [
+      { title: "Ustawa z dnia 26 listopada 1998 r. o finansach publicznych", ref: "Dz.U. 1998 nr 155 poz. 1014", eli: "DU/1998/1014", isap: "WDU19981551014", years: "1999–2005" },
+      { title: "Ustawa z dnia 30 czerwca 2005 r. o finansach publicznych", ref: "Dz.U. 2005 nr 249 poz. 2104", eli: "DU/2005/2104", isap: "WDU20052492104", years: "2006–2009" }
+    ],
+    original: {
+      lead: "Ustawa z 2009 r. zastąpiła ustawę z 2005 r. i miała uporządkować sektor finansów publicznych: ograniczyć liczbę form organizacyjnych, wprowadzić planowanie wieloletnie i wzmocnić limity zadłużenia.",
+      points: [
+        "Likwidacja gospodarstw pomocniczych i rachunków środków specjalnych; nowe formy: agencje wykonawcze i instytucje gospodarki budżetowej.",
+        "Wieloletni Plan Finansowy Państwa oraz obowiązkowa Wieloletnia Prognoza Finansowa (WPF) dla JST.",
+        "Elementy budżetu zadaniowego (plan wydatków w układzie zadaniowym).",
+        "Progi ostrożnościowe państwowego długu publicznego: 50%, 55% i 60% PKB (konstytucyjny limit z art. 216 ust. 5 Konstytucji).",
+        "Indywidualny wskaźnik zadłużenia JST (art. 243) – do stosowania od budżetów na 2014 r.; wcześniej obowiązywały limity 15% (obsługa długu) i 60% (dług) z ustawy z 2005 r.",
+        "Kontrola zarządcza jako system zarządzania w jednostkach sektora."
+      ]
+    },
+    milestones: [
+      { date: "2010-01-01", impact: "high", title: "Wejście w życie nowej UFP", before: "Ustawa z 2005 r., rozbudowany katalog form organizacyjnych (gospodarstwa pomocnicze, środki specjalne), planowanie roczne.", after: "Uproszczona struktura sektora, WPF/WPFP, budżet zadaniowy, kontrola zarządcza." },
+      { date: "2011-01-01", impact: "medium", title: "Tymczasowa reguła wydatkowa (art. 112a)", before: "Brak liczbowej reguły ograniczającej wzrost wydatków budżetu państwa.", after: "Wzrost tzw. wydatków elastycznych i nowych wydatków sztywnych ograniczony do inflacji + 1 pkt proc." },
+      { date: "2014-01-01", impact: "high", title: "Stabilizująca reguła wydatkowa (SRW) i art. 243 dla JST", before: "Reguła tymczasowa (CPI + 1 pkt proc.); JST – limity 15%/60% dochodów.", after: "SRW (art. 112aa) wiąże wzrost wydatków ze średniookresowym wzrostem PKB i inflacją, z korektą przy wysokim długu/deficycie; JST – indywidualny wskaźnik zadłużenia oparty na nadwyżce operacyjnej." },
+      { date: "2019-01-01", impact: "medium", title: "Zmiany wskaźnika zadłużenia JST", before: "Relacja z art. 243 liczona jako średnia z 3 lat.", after: "Wydłużenie okresu uśredniania (do 7 lat) – mniejsza zmienność limitu, łatwiejsze planowanie inwestycji." },
+      { date: "2020-04-01", impact: "high", title: "Pandemia: finansowanie poza budżetem i łagodzenie reguł", before: "Wydatki antykryzysowe co do zasady przez budżet państwa i w ramach reguł.", after: "Fundusze pozabudżetowe (m.in. Fundusz Przeciwdziałania COVID-19 w BGK), wyłączenia z SRW i luzowanie reguł dla JST; spadek przejrzystości – część długu poza definicją krajową." },
+      { date: "2024-04-30", impact: "medium", title: "Nowe unijne ramy fiskalne", before: "Krajowe reguły oparte na SRW i progach ostrożnościowych; UE – Pakt stabilności w dotychczasowej formie.", after: "UE przyjmuje zreformowane zasady (ścieżka wydatków netto). Dostosowanie krajowych przepisów – sprawdź bieżące projekty w panelu „Prace w Sejmie”." }
+    ],
+    keyChanges: [
+      "Przejście od planowania rocznego do wieloletniego (WPFP, WPF JST).",
+      "Liczbowe reguły fiskalne: od braku reguły → CPI+1 → stabilizująca reguła wydatkowa.",
+      "Limit długu JST: sztywne 15%/60% → indywidualny wskaźnik (art. 243) uzależniony od nadwyżki operacyjnej.",
+      "Od 2020 r. rosnąca rola funduszy pozabudżetowych (BGK, PFR) – realna skala zadłużenia szersza niż krajowa definicja długu."
+    ]
+  },
+  {
+    id: "jst",
+    name: "Dochody jednostek samorządu terytorialnego",
+    short: "Dochody JST",
+    category: "Finanse publiczne",
+    current: { title: "Ustawa z dnia 1 października 2024 r. o dochodach jednostek samorządu terytorialnego", ref: "Dz.U. 2024 poz. 1572", eli: "DU/2024/1572", isap: "WDU20240001572", inForce: "2025-01-01" },
+    lineage: [
+      { title: "Ustawa z dnia 13 listopada 2003 r. o dochodach jednostek samorządu terytorialnego", ref: "Dz.U. 2003 nr 203 poz. 1966", eli: "DU/2003/1966", isap: "WDU20032031966", years: "2004–2024" }
+    ],
+    original: {
+      lead: "Ustawa z 2003 r. (w życie od 2004 r.) zbudowała system dochodów samorządów na udziałach we wpływach z PIT i CIT, subwencji ogólnej i mechanizmie wyrównawczym („janosikowe”).",
+      points: [
+        "Udziały gmin, powiatów i województw we wpływach z PIT i CIT (m.in. gminy 39,34% PIT po zmianach z 2004–2007).",
+        "Subwencja ogólna: część wyrównawcza, równoważąca/regionalna, oświatowa.",
+        "Wpłaty najbogatszych JST do budżetu państwa na rzecz biedniejszych („janosikowe”).",
+        "Dochody własne: podatki i opłaty lokalne, mienie komunalne."
+      ]
+    },
+    milestones: [
+      { date: "2004-01-01", impact: "high", title: "Wejście w życie ustawy z 2003 r.", before: "Ustawa z 1998 r. o dochodach JST w latach 1999–2003, niższe udziały w PIT, więcej dotacji celowych.", after: "Wyższe udziały w PIT/CIT, większa samodzielność wydatkowa, mechanizm wyrównawczy." },
+      { date: "2019-01-01", impact: "medium", title: "Spadek wpływów po zmianach w PIT", before: "Dochody JST rosną razem z PIT.", after: "Obniżki PIT (17%, zerowy PIT dla młodych) zmniejszają wpływy JST; pojawiają się rekompensaty doraźne." },
+      { date: "2022-01-01", impact: "high", title: "Polski Ład – skokowy ubytek udziałów w PIT", before: "Udziały liczone od wpływów PIT.", after: "Kwota wolna 30 tys. zł i 12% PIT znacząco obniżają wpływy; rząd przekazuje jednorazowe kwoty uzupełniające (2021–2023)." },
+      { date: "2025-01-01", impact: "high", title: "Nowa ustawa o dochodach JST", before: "Udział we wpływach z PIT/CIT – dochód JST zależny od każdej zmiany stawek i ulg.", after: "Udział liczony od dochodów (podstawy) podatników zamieszkałych na terenie JST; nowe mechanizmy wyrównawcze; dochody stabilniejsze i mniej zależne od polityki podatkowej państwa." }
+    ],
+    keyChanges: [
+      "Zmiana bazy: z udziału w podatku → na udział w dochodach mieszkańców.",
+      "Uniezależnienie budżetów samorządów od zmian stawek i ulg w PIT.",
+      "Przebudowa wyrównywania dochodów (zastąpienie dotychczasowego „janosikowego”)."
+    ]
+  },
+  {
+    id: "op",
+    name: "Ordynacja podatkowa",
+    short: "Ordynacja",
+    category: "Podatki – procedura",
+    current: { title: "Ustawa z dnia 29 sierpnia 1997 r. – Ordynacja podatkowa", ref: "Dz.U. 1997 nr 137 poz. 926", eli: "DU/1997/926", isap: "WDU19971370926", inForce: "1998-01-01" },
+    lineage: [],
+    original: {
+      lead: "Ordynacja zastąpiła rozproszone przepisy (m.in. ustawę o zobowiązaniach podatkowych z 1980 r.), tworząc jeden kodeks ogólnego prawa podatkowego.",
+      points: [
+        "Zasady powstawania i wygasania zobowiązań podatkowych, przedawnienie (5 lat).",
+        "Postępowanie podatkowe i kontrola podatkowa.",
+        "Odpowiedzialność podatkowa osób trzecich, tajemnica skarbowa.",
+        "Interpretacje przepisów prawa podatkowego (rozwijane w kolejnych latach)."
+      ]
+    },
+    milestones: [
+      { date: "1998-01-01", impact: "high", title: "Wejście w życie Ordynacji", before: "Przepisy ogólne rozproszone w kilku ustawach.", after: "Jedna ustawa ogólna dla wszystkich podatków." },
+      { date: "2007-07-01", impact: "medium", title: "Interpretacje indywidualne – nowy model", before: "Interpretacje wydawane przez lokalne organy, niejednolite.", after: "Wydawanie interpretacji w imieniu Ministra Finansów przez wyspecjalizowane izby." },
+      { date: "2016-07-15", impact: "high", title: "Klauzula przeciwko unikaniu opodatkowania (GAAR)", before: "Brak ogólnej klauzuli – organy mogły kwestionować tylko pozorne czynności.", after: "Organ może pominąć skutki podatkowe czynności dokonanej głównie w celu osiągnięcia korzyści podatkowej, sprzecznej z celem ustawy." },
+      { date: "2017-03-01", impact: "high", title: "Krajowa Administracja Skarbowa", before: "Odrębne: administracja podatkowa, Służba Celna, kontrola skarbowa.", after: "Połączenie w KAS; kontrola celno-skarbowa." },
+      { date: "2019-01-01", impact: "high", title: "Raportowanie schematów podatkowych (MDR)", before: "Brak obowiązku ujawniania struktur optymalizacyjnych.", after: "Promotorzy, korzystający i wspomagający raportują schematy do Szefa KAS (implementacja DAC6, szerzej niż dyrektywa)." },
+      { date: "2021-01-01", impact: "low", title: "Cyfryzacja kontaktu z urzędem", before: "Korespondencja głównie papierowa.", after: "e-Urząd Skarbowy, rozbudowa doręczeń elektronicznych." }
+    ],
+    keyChanges: [
+      "Od czysto proceduralnej ustawy → do narzędzia walki z unikaniem opodatkowania (GAAR, MDR).",
+      "Centralizacja interpretacji i administracji (Dyrektor KIS, KAS).",
+      "Cyfryzacja: e-Urząd Skarbowy, komunikacja elektroniczna."
+    ]
+  },
+  {
+    id: "pit",
+    name: "Podatek dochodowy od osób fizycznych (PIT)",
+    short: "PIT",
+    category: "Podatki",
+    current: { title: "Ustawa z dnia 26 lipca 1991 r. o podatku dochodowym od osób fizycznych", ref: "Dz.U. 1991 nr 80 poz. 350", eli: "DU/1991/350", isap: "WDU19910800350", inForce: "1992-01-01" },
+    lineage: [],
+    original: {
+      lead: "Wprowadzony od 1 stycznia 1992 r. powszechny podatek dochodowy od osób fizycznych zastąpił m.in. podatek od wynagrodzeń i podatek wyrównawczy.",
+      points: [
+        "Skala trzystopniowa: 20%, 30%, 40%.",
+        "Jeden podatek obejmujący różne źródła przychodów (praca, działalność, najem itd.).",
+        "Pobór zaliczek przez płatników (pracodawców).",
+        "Wspólne opodatkowanie małżonków."
+      ]
+    },
+    milestones: [
+      { date: "1994-01-01", impact: "medium", title: "Podwyżka stawek", before: "20% / 30% / 40%.", after: "21% / 33% / 45% (w latach 1994–1996), następnie stopniowe obniżki do 19% / 30% / 40%." },
+      { date: "2004-01-01", impact: "high", title: "Podatek liniowy 19% dla przedsiębiorców", before: "Działalność gospodarcza opodatkowana według skali.", after: "Możliwość wyboru 19% podatku liniowego dla dochodów z działalności." },
+      { date: "2009-01-01", impact: "high", title: "Skala dwustopniowa 18% / 32%", before: "Trzy progi: 19% / 30% / 40%.", after: "Dwa progi: 18% i 32% (próg 85 528 zł)." },
+      { date: "2017-01-01", impact: "low", title: "Degresywna kwota wolna", before: "Kwota zmniejszająca podatek stała (556,02 zł).", after: "Kwota wolna 6 600–8 000 zł malejąca wraz z dochodem, do zera powyżej 127 tys. zł." },
+      { date: "2019-08-01", impact: "medium", title: "Zerowy PIT dla młodych i obniżka do 17%", before: "Brak ulg wiekowych; pierwsza stawka 18%.", after: "Zwolnienie przychodów osób do 26. roku życia (do 85 528 zł); od października 2019 r. stawka 17%." },
+      { date: "2022-01-01", impact: "high", title: "Polski Ład", before: "Kwota wolna do 8 000 zł, próg 85 528 zł, składka zdrowotna w większości odliczana od podatku.", after: "Kwota wolna 30 000 zł, próg 120 000 zł, składka zdrowotna bez odliczenia, ulga dla klasy średniej." },
+      { date: "2022-07-01", impact: "high", title: "Korekta Polskiego Ładu – 12%", before: "Stawka 17% i ulga dla klasy średniej.", after: "Stawka 12%, likwidacja ulgi dla klasy średniej, wspólne rozliczenie dla samotnych rodziców." }
+    ],
+    keyChanges: [
+      "Skala: 20/30/40% (1992) → 18/32% (2009) → 12/32% (od VII 2022).",
+      "Kwota wolna: symboliczna → 30 000 zł; próg z 85 528 zł na 120 000 zł.",
+      "Rozwarstwienie systemu: liniowy 19%, ryczałty, ulgi wiekowe – PIT przestaje być jednolitym podatkiem progresywnym.",
+      "Składka zdrowotna przestała obniżać podatek – realne obciążenie przeniesiono z PIT na składkę."
+    ]
+  },
+  {
+    id: "cit",
+    name: "Podatek dochodowy od osób prawnych (CIT)",
+    short: "CIT",
+    category: "Podatki",
+    current: { title: "Ustawa z dnia 15 lutego 1992 r. o podatku dochodowym od osób prawnych", ref: "Dz.U. 1992 nr 21 poz. 86", eli: "DU/1992/86", isap: "WDU19920210086", inForce: "1992-01-01" },
+    lineage: [],
+    original: {
+      lead: "Ustawa wprowadziła jednolity podatek dla osób prawnych z mocą od 1992 r.",
+      points: [
+        "Stawka podstawowa 40%.",
+        "Dochód jako nadwyżka przychodów nad kosztami uzyskania przychodów.",
+        "Opodatkowanie dywidend u źródła.",
+        "Proste zasady – bez rozbudowanych regulacji cen transferowych i przeciwdziałania unikaniu."
+      ]
+    },
+    milestones: [
+      { date: "1997-01-01", impact: "high", title: "Ścieżka obniżek stawki", before: "40%.", after: "38% (1997) → 36% (1998) → 34% (1999) → 30% (2000) → 28% (2001–2002) → 27% (2003)." },
+      { date: "2004-01-01", impact: "high", title: "Stawka 19%", before: "27%.", after: "19% – jedna z najniższych stawek w regionie w momencie wejścia do UE." },
+      { date: "2017-01-01", impact: "medium", title: "Preferencyjna stawka dla małych", before: "Jedna stawka 19%.", after: "15% dla małych podatników i rozpoczynających działalność (od 2019 r. – 9%)." },
+      { date: "2018-01-01", impact: "high", title: "Uszczelnienie CIT", before: "Jeden koszyk dochodów; możliwość kompensowania strat z różnych źródeł.", after: "Podział na zyski kapitałowe i z innych źródeł, limit kosztów usług niematerialnych, podatek od przychodów z budynków, nowe ceny transferowe (2019)." },
+      { date: "2021-01-01", impact: "high", title: "Estoński CIT i CIT dla spółek komandytowych", before: "Spółki komandytowe transparentne podatkowo; opodatkowanie dochodu w momencie jego osiągnięcia.", after: "Spółki komandytowe – podatnikami CIT; ryczałt od dochodów spółek (opodatkowanie dopiero przy wypłacie zysku)." },
+      { date: "2024-01-01", impact: "medium", title: "Minimalny podatek dochodowy", before: "Brak opodatkowania podmiotów wykazujących straty/niską rentowność.", after: "10% podatku minimalnego dla podmiotów o rentowności poniżej 2% (wprowadzony w 2022 r., stosowanie odroczone do 2024 r.)." },
+      { date: "2025-01-01", impact: "medium", title: "Globalny podatek minimalny (Filar II)", before: "Brak globalnego minimum dla grup międzynarodowych.", after: "Odrębna ustawa o opodatkowaniu wyrównawczym – efektywna stawka min. 15% dla dużych grup (przychody ≥ 750 mln EUR)." }
+    ],
+    keyChanges: [
+      "Stawka: 40% → 19% (oraz 9% dla małych).",
+      "Od prostego podatku do systemu z licznymi mechanizmami anty-unikania (ceny transferowe, podatek minimalny, Filar II).",
+      "Nowe reżimy: estoński CIT, IP Box (5%), ulgi B+R i inwestycyjne."
+    ]
+  },
+  {
+    id: "vat",
+    name: "Podatek od towarów i usług (VAT)",
+    short: "VAT",
+    category: "Podatki",
+    current: { title: "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług", ref: "Dz.U. 2004 nr 54 poz. 535", eli: "DU/2004/535", isap: "WDU20040540535", inForce: "2004-05-01" },
+    lineage: [
+      { title: "Ustawa z dnia 8 stycznia 1993 r. o podatku od towarów i usług oraz o podatku akcyzowym", ref: "Dz.U. 1993 nr 11 poz. 50", eli: "DU/1993/50", isap: "WDU19930110050", years: "1993–2004" }
+    ],
+    original: {
+      lead: "Ustawa z 2004 r. weszła w życie w dniu akcesji Polski do UE i dostosowała VAT do VI dyrektywy (WDT/WNT zamiast eksportu/importu w handlu wewnątrzunijnym).",
+      points: [
+        "Stawki: 22% (podstawowa), 7%, 3%, 0%.",
+        "Wewnątrzwspólnotowa dostawa i nabycie towarów (WDT/WNT).",
+        "Obowiązek podatkowy co do zasady z chwilą wystawienia faktury.",
+        "Deklaracje papierowe, brak raportowania transakcyjnego."
+      ]
+    },
+    milestones: [
+      { date: "2004-05-01", impact: "high", title: "Nowa ustawa VAT – akcesja do UE", before: "Ustawa z 1993 r. (VAT + akcyza w jednym akcie), stawki 22%/7%/0%.", after: "Pełna zgodność z prawem UE, handel wewnątrzwspólnotowy." },
+      { date: "2011-01-01", impact: "high", title: "Podwyżka stawek do 23% / 8% / 5%", before: "22% / 7% / 3%.", after: "23% / 8% / 5% – formalnie czasowo, wielokrotnie przedłużane." },
+      { date: "2014-01-01", impact: "medium", title: "Reforma obowiązku podatkowego i faktur", before: "Obowiązek podatkowy powiązany z fakturą; przepisy o fakturach w rozporządzeniu.", after: "Obowiązek z chwilą dostawy/wykonania usługi; zasady fakturowania w ustawie." },
+      { date: "2017-01-01", impact: "medium", title: "Pakiet uszczelniający", before: "Ograniczony zakres odwrotnego obciążenia.", after: "Odwrotne obciążenie w budownictwie, sankcje VAT, wyższe wymogi rejestracyjne; JPK_VAT." },
+      { date: "2019-11-01", impact: "high", title: "Obowiązkowa podzielona płatność (MPP) i biała lista", before: "Odwrotne obciążenie krajowe i odpowiedzialność solidarna; MPP dobrowolny od VII 2018.", after: "MPP obowiązkowy dla towarów „wrażliwych” (zał. 15), likwidacja krajowego odwrotnego obciążenia; wykaz podatników VAT (biała lista)." },
+      { date: "2020-10-01", impact: "medium", title: "JPK_V7 i nowa matryca stawek", before: "Deklaracja VAT-7 + osobny plik JPK_VAT; klasyfikacja wg PKWiU 2008.", after: "Jeden plik JPK_V7M/K; stawki wg CN/PKWiU 2015, Wiążąca Informacja Stawkowa (WIS)." },
+      { date: "2021-07-01", impact: "medium", title: "Pakiet e-commerce (OSS/IOSS)", before: "Progi sprzedaży wysyłkowej w każdym państwie.", after: "Jeden próg 10 tys. EUR w UE, procedury OSS/IOSS." },
+      { date: "2022-02-01", impact: "medium", title: "Tarcza antyinflacyjna", before: "5% na żywność.", after: "0% na podstawowe produkty spożywcze (do 31.03.2024), obniżki na paliwa i energię; od 1.04.2024 powrót do 5%." },
+      { date: "2026-02-01", impact: "high", title: "Obowiązkowy KSeF", before: "Faktury papierowe/PDF; KSeF dobrowolny od 2022 r.", after: "Faktury ustrukturyzowane w Krajowym Systemie e-Faktur: od 1.02.2026 najwięksi podatnicy, od 1.04.2026 pozostali (z okresami przejściowymi dla najmniejszych)." }
+    ],
+    keyChanges: [
+      "Stawka podstawowa 22% → 23% (od 2011 r., wciąż obowiązuje).",
+      "Od deklaracji papierowych do pełnego raportowania transakcyjnego: JPK → JPK_V7 → KSeF.",
+      "Uszczelnienie: MPP, biała lista, STIR – luka VAT wyraźnie spadła po 2016 r.",
+      "Faktura przestaje być dokumentem „między stronami” – powstaje w systemie państwowym."
+    ]
+  },
+  {
+    id: "akcyza",
+    name: "Podatek akcyzowy",
+    short: "Akcyza",
+    category: "Podatki",
+    current: { title: "Ustawa z dnia 6 grudnia 2008 r. o podatku akcyzowym", ref: "Dz.U. 2009 nr 3 poz. 11", eli: "DU/2009/11", isap: "WDU20090030011", inForce: "2009-03-01" },
+    lineage: [
+      { title: "Ustawa z dnia 23 stycznia 2004 r. o podatku akcyzowym", ref: "Dz.U. 2004 nr 29 poz. 257", eli: "DU/2004/257", isap: "WDU20040290257", years: "2004–2009" }
+    ],
+    original: {
+      lead: "Ustawa z 2008 r. implementowała dyrektywę 2008/118/WE (ogólne zasady akcyzy), w tym procedurę zawieszenia poboru i elektroniczny system EMCS.",
+      points: [
+        "Wyroby akcyzowe zharmonizowane: paliwa, energia elektryczna, alkohol, wyroby tytoniowe.",
+        "Samochody osobowe jako wyrób nieharmonizowany.",
+        "Procedura zawieszenia poboru akcyzy i składy podatkowe.",
+        "Stawki kwotowe i procentowe określone w ustawie."
+      ]
+    },
+    milestones: [
+      { date: "2009-03-01", impact: "high", title: "Nowa ustawa akcyzowa", before: "Ustawa z 2004 r.", after: "Zasady z dyrektywy 2008/118/WE, EMCS." },
+      { date: "2017-04-18", impact: "medium", title: "System monitorowania przewozu (SENT)", before: "Ograniczony nadzór nad przewozem paliw i wyrobów wrażliwych.", after: "Obowiązek zgłaszania przewozu paliw i innych towarów wrażliwych w systemie SENT (odrębna ustawa)." },
+      { date: "2022-02-01", impact: "high", title: "Tarcza antyinflacyjna", before: "Stawki na paliwa i energię na poziomie standardowym.", after: "Czasowe obniżki akcyzy na paliwa, energię elektryczną (do minimów UE)." },
+      { date: "2022-01-01", impact: "medium", title: "„Mapa drogowa” akcyzy na wyroby tytoniowe", before: "Podwyżki doraźne.", after: "Zaplanowane coroczne podwyżki stawek na papierosy i wyroby nowatorskie (w kolejnych latach przyspieszone)." },
+      { date: "2025-01-01", impact: "medium", title: "Wyższa akcyza na tytoń i e-papierosy", before: "Ścieżka z 2022 r.", after: "Przyspieszone podwyżki, objęcie akcyzą kolejnych wyrobów (m.in. saszetki nikotynowe)." }
+    ],
+    keyChanges: [
+      "Akcyza coraz częściej narzędziem polityki zdrowotnej (tytoń, e-papierosy, alkohol), nie tylko fiskalnej.",
+      "W kryzysach – instrument osłonowy (obniżki na paliwa i energię).",
+      "Pełna elektronizacja nadzoru (EMCS, SENT)."
+    ]
+  },
+  {
+    id: "bank",
+    name: "Prawo bankowe",
+    short: "Prawo bankowe",
+    category: "Rynek finansowy",
+    current: { title: "Ustawa z dnia 29 sierpnia 1997 r. – Prawo bankowe", ref: "Dz.U. 1997 nr 140 poz. 939", eli: "DU/1997/939", isap: "WDU19971400939", inForce: "1998-01-01" },
+    lineage: [
+      { title: "Ustawa z dnia 31 stycznia 1989 r. – Prawo bankowe", ref: "Dz.U. 1989 nr 4 poz. 21", eli: "DU/1989/21", isap: "WDU19890040021", years: "1989–1997" }
+    ],
+    original: {
+      lead: "Ustawa z 1997 r. – razem z nową ustawą o NBP – oddzieliła rolę banku centralnego od nadzoru i komercyjnej bankowości, w zgodzie z nową Konstytucją.",
+      points: [
+        "Zasady tworzenia i działania banków; czynności bankowe.",
+        "Nadzór bankowy sprawowany przez Komisję Nadzoru Bankowego (przy NBP).",
+        "Tajemnica bankowa.",
+        "Normy ostrożnościowe (m.in. wypłacalność, koncentracja ryzyka)."
+      ]
+    },
+    milestones: [
+      { date: "1998-01-01", impact: "high", title: "Wejście w życie", before: "Prawo bankowe z 1989 r.", after: "Nowy ustrój bankowy zgodny z Konstytucją z 1997 r." },
+      { date: "2008-01-01", impact: "high", title: "Nadzór przejmuje KNF", before: "Komisja Nadzoru Bankowego i GINB przy NBP.", after: "Zintegrowany nadzór nad rynkiem finansowym – Komisja Nadzoru Finansowego." },
+      { date: "2014-01-01", impact: "medium", title: "Implementacja CRD IV/CRR", before: "Wymogi kapitałowe Bazylei II.", after: "Bazylea III: wyższe wymogi kapitałowe, bufory (od 2015 r. ustawa o nadzorze makroostrożnościowym)." },
+      { date: "2016-10-09", impact: "high", title: "Przymusowa restrukturyzacja (BRRD)", before: "BFG wyłącznie gwarantuje depozyty.", after: "BFG jako organ resolution; bail-in, banki pomostowe." },
+      { date: "2022-07-29", impact: "medium", title: "Wakacje kredytowe i zmiany WIBOR", before: "Brak ustawowych zawieszeń spłat.", after: "Zawieszenie spłat kredytów hipotecznych (odrębna ustawa), Fundusz Wsparcia Kredytobiorców; przygotowanie do zastąpienia WIBOR." }
+    ],
+    keyChanges: [
+      "Nadzór: KNB przy NBP → zintegrowany nadzór KNF (2008).",
+      "Kapitał i ryzyko: Bazylea I → II → III, bufory makroostrożnościowe.",
+      "Upadłość banku zastąpiona procedurą przymusowej restrukturyzacji (BFG).",
+      "Coraz więcej regulacji ochrony konsumenta (kredyty hipoteczne, wakacje kredytowe)."
+    ]
+  },
+  {
+    id: "oif",
+    name: "Obrót instrumentami finansowymi",
+    short: "Obrót instr. fin.",
+    category: "Rynek finansowy",
+    current: { title: "Ustawa z dnia 29 lipca 2005 r. o obrocie instrumentami finansowymi", ref: "Dz.U. 2005 nr 183 poz. 1538", eli: "DU/2005/1538", isap: "WDU20051831538", inForce: "2005-10-24" },
+    lineage: [
+      { title: "Ustawa z dnia 21 sierpnia 1997 r. – Prawo o publicznym obrocie papierami wartościowymi", ref: "Dz.U. 1997 nr 118 poz. 754", eli: "DU/1997/754", isap: "WDU19971180754", years: "1998–2005" }
+    ],
+    original: {
+      lead: "Pakiet trzech ustaw z 2005 r. (o obrocie, o ofercie publicznej, o nadzorze nad rynkiem kapitałowym) zastąpił prawo o publicznym obrocie papierami wartościowymi.",
+      points: [
+        "Zasady obrotu, działalność firm inwestycyjnych i domów maklerskich.",
+        "Rynek regulowany, giełda, KDPW.",
+        "Zakaz manipulacji i wykorzystywania informacji poufnych.",
+        "Nadzór Komisji Papierów Wartościowych i Giełd (od 2006 r. KNF)."
+      ]
+    },
+    milestones: [
+      { date: "2005-10-24", impact: "high", title: "Wejście w życie pakietu ustaw kapitałowych", before: "Prawo o publicznym obrocie papierami wartościowymi (1997).", after: "Rozdzielenie regulacji obrotu, oferty publicznej i nadzoru." },
+      { date: "2009-10-21", impact: "high", title: "Implementacja MiFID", before: "Zasady z dyrektywy ISD.", after: "Paszport europejski, ochrona klienta, kategoryzacja klientów, best execution." },
+      { date: "2016-07-03", impact: "medium", title: "Rozporządzenie MAR", before: "Krajowe przepisy o nadużyciach na rynku.", after: "Bezpośrednio stosowane MAR – nowe obowiązki informacyjne emitentów." },
+      { date: "2018-04-21", impact: "high", title: "MiFID II / MiFIR", before: "MiFID I.", after: "Product governance, przejrzystość kosztów, raportowanie transakcji, ograniczenia zachęt." },
+      { date: "2021-03-01", impact: "medium", title: "Dematerializacja akcji spółek niepublicznych", before: "Akcje w formie dokumentu.", after: "Obowiązkowy rejestr akcjonariuszy (zmiany KSH i ustawy)." }
+    ],
+    keyChanges: [
+      "Prawo krajowe → w dużej mierze implementacja/uzupełnienie prawa UE (MiFID, MAR, MiFIR).",
+      "Przesunięcie ciężaru w stronę ochrony inwestora detalicznego i przejrzystości kosztów.",
+      "Nadzór: KPWiG → KNF."
+    ]
+  },
+  {
+    id: "ppk",
+    name: "Pracownicze plany kapitałowe",
+    short: "PPK",
+    category: "Rynek finansowy",
+    current: { title: "Ustawa z dnia 4 października 2018 r. o pracowniczych planach kapitałowych", ref: "Dz.U. 2018 poz. 2215", eli: "DU/2018/2215", isap: "WDU20180002215", inForce: "2019-01-01" },
+    lineage: [],
+    original: {
+      lead: "PPK to powszechny, dobrowolny (z automatycznym zapisem) system długoterminowego oszczędzania, współfinansowany przez pracodawcę i państwo.",
+      points: [
+        "Automatyczny zapis z możliwością rezygnacji (opt-out).",
+        "Wpłata podstawowa: pracownik 2%, pracodawca 1,5%; dobrowolne dodatkowe.",
+        "Dopłaty państwa: 250 zł powitalne i 240 zł rocznie.",
+        "Wdrażanie etapami według wielkości pracodawcy (2019–2021)."
+      ]
+    },
+    milestones: [
+      { date: "2019-07-01", impact: "high", title: "Start PPK w największych firmach", before: "Brak powszechnego systemu oszczędności pracowniczych (poza PPE).", after: "Firmy zatrudniające ≥ 250 osób tworzą PPK." },
+      { date: "2021-01-01", impact: "medium", title: "Objęcie wszystkich pracodawców", before: "Etapowe wdrażanie.", after: "PPK w sektorze publicznym i małych firmach (2021)." },
+      { date: "2023-03-01", impact: "low", title: "Pierwszy autozapis", before: "Osoby, które zrezygnowały, poza systemem.", after: "Co 4 lata ponowny automatyczny zapis osób, które złożyły rezygnację." }
+    ],
+    keyChanges: [
+      "Nowy filar oszczędności emerytalnych oparty na ekonomii behawioralnej (auto-zapis).",
+      "Partycypacja niższa od zakładanej – dyskusje o zmianach parametrów."
+    ]
+  }
+];
+
+// Słowa kluczowe do filtrowania procesów legislacyjnych w Sejmie (aktualna kadencja).
+window.FINANCE_KEYWORDS = [
+  "finans", "budżet", "podatk", "podatek", "VAT", "akcyz", "ordynacj", "bank", "kredyt",
+  "rachunkowo", "skarbow", "dochod", "opłat", "instrument", "giełd", "kapitałow",
+  "ubezpiecze", "emerytaln", "dług", "obligacj", "inwestycyjn", "płatnicz", "kryptoaktyw",
+  "walut", "Narodowym Banku", "Komisji Nadzoru", "PPK", "KSeF", "cło", "celn"
+];
