@@ -6,24 +6,38 @@
 
 A static website that tracks how Polish financial law has evolved: public finance, taxation, the financial market and the capital market. It shows each act from its original wording through every amendment to the version in force today. It uses official data from the [Polish Sejm API](https://api.sejm.gov.pl) (ELI / ISAP) together with an editorial layer that explains what actually changed. The interface is in Polish.
 
+![A tour of the app: the overview dashboard with legislative activity by area, an act page with its change history, a search across all acts, an article of the Public Finance Act, the Sejm monitoring table and the interactive timeline of a bill](docs/tour.gif)
+
+| Overview: legislative activity by area | Act page: change history, before → after |
+| --- | --- |
+| ![Overview dashboard with KPIs, the latest key reform and a stacked chart of amending acts per year by area](docs/activity.png) | ![Act page for the Public Offering Act with a two-column research layout and a timeline of reforms](docs/act-history.png) |
+| **Search across all acts** | **Statutory text with cross-references** |
+| ![Search results for "limit długu gminy" grouped by act into concepts, statutory definitions and provisions](docs/search.png) | ![Article 243 of the Public Finance Act in a reading layout with navigation and cross-references](docs/article.png) |
+| **Concept with provision and literature** | **Sejm monitoring: bill and resolution drafts** |
+| ![Concept page explaining the individual debt ratio, with the statutory text and a verified quotation from the literature](docs/concept.png) | ![Monitoring table of finance-related bills with stage counters, initiator and filters](docs/sejm.png) |
+| **Legislative timeline of a bill** | **On a phone** |
+| ![Interactive timeline of bill 3293: phases, dated milestones, a presidential veto and the full event detail with votes](docs/process-timeline.png) | <img src="docs/phone-timeline.png" alt="The legislative timeline as a vertical list on a phone" width="300"> |
+
 ## What it shows
 
-- **Overview:** a heatmap of amendment intensity (acts × years, from 1989 onwards) and a timeline of the key reforms.
-- **Acts:** one page per area, with:
+- **Overview:** KPIs, the latest key reform and what is coming next, a chart of amending acts per year by area, a heatmap of amendment intensity (acts × years, from 1989 onwards) and a filterable timeline of key reforms.
+- **Acts:** one research page per act, with:
   - its *lineage*, i.e. the earlier acts that regulated the same area (e.g. the public finance acts of 1998 → 2005 → 2009);
   - the *original state* of the law;
   - a chart of amending acts per year, with the reforms marked;
   - *milestones* shown as "before → after" comparisons;
   - a short summary of what really changed compared with the original;
   - the list of amending acts and consolidated texts.
-- **Glossary and search:** a knowledge base built from the current consolidated texts:
+- **Provisions and concepts** (*Przepisy i pojęcia*): a knowledge base built from the current consolidated texts:
   - 4,888 articles and 1,090 statutory definitions extracted automatically;
   - 85 key concepts explained in plain language, each shown with the exact wording of the provision it comes from;
   - search across all acts at once, which understands Polish inflection and simple synonyms (e.g. "municipality" → "local government unit");
   - an article viewer with clickable "art. N" cross-references.
 - **Literature:** academic and educational textbooks linked to concepts and acts, with verbatim quotes, page-level citations and links to the original PDF.
-- **Sejm:** current legislative processes of the 10th term of the Sejm related to finance, grouped by category (taxes, budget, financial market).
-- **Act search:** a search engine for acts in the *Dziennik Ustaw* (Journal of Laws).
+- **Sejm** (*Prace w Sejmie*): finance-related bill drafts and resolution drafts of the 10th term (the same data as the Sejm's "submitted drafts" lists), with:
+  - initiator, area and stage filters (in progress / passed / published), kept in the URL;
+  - an interactive timeline of each bill's progress: phases, dated milestones, votes with results, committee referrals and reports, documents and links to official sources, plus the full event record.
+- **Journal of Laws** (*Dziennik Ustaw*): a search engine for acts by title.
 
 ## Areas covered (15 acts)
 
