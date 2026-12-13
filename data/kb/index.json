@@ -1,0 +1,92 @@
+[
+ {
+  "id": "jst",
+  "name": "Dochody jednostek samorządu terytorialnego",
+  "source": "t.j. Dz.U. z 2026 r. poz. 1252 (stan na 2026-10-16)",
+  "eli": "DU/2024/1572",
+  "articles": 98,
+  "concepts": 0,
+  "definitions": 19
+ },
+ {
+  "id": "op",
+  "name": "Ordynacja podatkowa",
+  "source": "t.j. Dz.U. z 2026 r. poz. 622 ze zm. (stan na 2026-10-08)",
+  "eli": "DU/1997/926",
+  "articles": 788,
+  "concepts": 0,
+  "definitions": 48
+ },
+ {
+  "id": "pit",
+  "name": "Podatek dochodowy od osób fizycznych (PIT)",
+  "source": "t.j. Dz.U. z 2026 r. poz. 592 ze zm. (stan na 2026-09-16)",
+  "eli": "DU/1991/350",
+  "articles": 263,
+  "concepts": 0,
+  "definitions": 120
+ },
+ {
+  "id": "cit",
+  "name": "Podatek dochodowy od osób prawnych (CIT)",
+  "source": "t.j. Dz.U. z 2026 r. poz. 554 ze zm. (stan na 2026-11-02)",
+  "eli": "DU/1992/86",
+  "articles": 219,
+  "concepts": 0,
+  "definitions": 129
+ },
+ {
+  "id": "vat",
+  "name": "Podatek od towarów i usług (VAT)",
+  "source": "t.j. Dz.U. z 2026 r. poz. 1263 ze zm. (stan na 2026-11-26)",
+  "eli": "DU/2004/535",
+  "articles": 394,
+  "concepts": 0,
+  "definitions": 137
+ },
+ {
+  "id": "akcyza",
+  "name": "Podatek akcyzowy",
+  "source": "t.j. Dz.U. z 2026 r. poz. 412 ze zm. (stan na 2026-12-02)",
+  "eli": "DU/2009/11",
+  "articles": 318,
+  "concepts": 0,
+  "definitions": 82
+ },
+ {
+  "id": "bank",
+  "name": "Prawo bankowe",
+  "source": "t.j. Dz.U. z 2026 r. poz. 38 ze zm. (stan na 2026-12-10)",
+  "eli": "DU/1997/939",
+  "articles": 518,
+  "concepts": 0,
+  "definitions": 99
+ },
+ {
+  "id": "oif",
+  "name": "Obrót instrumentami finansowymi",
+  "source": "t.j. Dz.U. z 2024 r. poz. 722 ze zm. (stan na 2026-10-08)",
+  "eli": "DU/2005/1538",
+  "articles": 564,
+  "concepts": 0,
+  "definitions": 212
+ },
+ {
+  "id": "ppk",
+  "name": "Pracownicze plany kapitałowe",
+  "source": "t.j. Dz.U. z 2026 r. poz. 192 ze zm. (stan na 2026-07-29)",
+  "eli": "DU/2018/2215",
+  "articles": 126,
+  "concepts": 0,
+  "definitions": 45
+ },
+ {
+  "id": "ufp",
+  "name": "Ustawa o finansach publicznych",
+  "source": "t.j. Dz.U. z 2026 r. poz. 1447 (stan na 2026-11-12)",
+  "eli": "DU/2009/1240",
+  "articles": 391,
+  "concepts": 57,
+  "definitions": 17
+ }
+]

@@ -309,6 +309,7 @@
                 <a class="btn" href="${isapUrl(c.isap)}" target="_blank" rel="noopener">ISAP ↗</a>
                 <a class="btn" href="${eliText(c.eli, "pdf")}" target="_blank" rel="noopener">Tekst pierwotny (PDF) ↗</a>
                 <a class="btn" id="btn-uniform" href="#" hidden target="_blank" rel="noopener">Tekst jednolity ↗</a>
+                <a class="btn" href="#/slownik/${law.id}">Słownik i przepisy →</a>
               </div>
             </div>
             <div class="law-meta">
@@ -505,10 +506,12 @@
         <h2>Dwie warstwy danych</h2>
         <p><b>1. Dane z API Sejmu (na żywo).</b> Dla każdej ustawy strona pobiera z <code>api.sejm.gov.pl/eli/acts/…</code> listę aktów zmieniających i tekstów jednolitych. Wykresy liczą akty zmieniające według roku ich ogłoszenia (z identyfikatora ELI, np. <code>DU/2023/1270</code>). Panel „Prace w Sejmie” korzysta z <code>/sejm/term${TERM}/processes</code> i filtruje procesy słowami kluczowymi.</p>
         <p><b>2. Opracowanie redakcyjne.</b> Stan pierwotny, kamienie milowe z porównaniem „było → jest” i podsumowania najważniejszych zmian zostały przygotowane ręcznie (plik <code>data/laws.js</code>). Mają charakter informacyjny i warto je weryfikować z tekstem w ISAP.</p>
+        <p><b>3. Baza wiedzy (zakładka „Słownik”).</b> Aktualne teksty ujednolicone ustaw (typ „U” w API, ten sam plik co w ISAP) są dzielone na działy, rozdziały i artykuły (<code>scripts/build_glossary.py</code>). Automatycznie wyodrębniane są definicje ustawowe („Ilekroć w ustawie jest mowa o…”, „Użyte w ustawie określenia oznaczają…”, „Przez … rozumie się…”). Dla ustawy o finansach publicznych dodano ręcznie opracowane objaśnienia kluczowych pojęć – brzmienie przepisu przy każdym pojęciu pochodzi wprost z tekstu ustawy. Wyszukiwarka rozumie odmianę wyrazów i proste synonimy (np. „gmina” → „jednostka samorządu terytorialnego”, „ulga” → „odliczenie”).</p>
         <h2>Ograniczenia</h2>
         <ul class="points">
           <li>Jeden akt zmieniający może wprowadzać drobną poprawkę albo całą reformę – liczba nowelizacji mierzy <i>częstotliwość</i>, a nie <i>wagę</i> zmian. Wagę oddają oznaczenia reform (romby) i opisy.</li>
           <li>Wiele zmian w prawie finansowym wchodzi „bokiem” – przez ustawy okołobudżetowe, specustawy (np. covidowe) czy bezpośrednio stosowane rozporządzenia UE.</li>
+          <li>Wzory matematyczne (np. reguła wydatkowa, art. 243 UFP) nie są czytelne po konwersji z PDF – w bazie wiedzy zastąpiono je odesłaniem do PDF.</li>
           <li>Jeśli przeglądarka nie może połączyć się z API, strona korzysta z kopii <code>data/cache.json</code> (jeśli ją wygenerowano), a w ostateczności pokazuje samo opracowanie.</li>
         </ul>
         <h2>Jak dodać kolejną ustawę</h2>
@@ -516,12 +519,246 @@
       </div>`;
   }
 
+
+  // ---------- słownik pojęć / baza wiedzy ----------
+  const kbCache = new Map();
+  async function loadKB(id) {
+    if (!kbCache.has(id)) kbCache.set(id, fetch(`data/kb/${id}.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+    return kbCache.get(id);
+  }
+  const fold = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
+  const rootOf = (w) => (w.length <= 5 ? w.slice(0, Math.max(3, w.length - 1)) : w.slice(0, Math.max(4, w.length - 3)));
+  // Synonimy: język potoczny → terminologia ustawy (po złożeniu do ASCII i rdzenia)
+  const SYNONYMS = {
+    gmin: ["jednostk samorzad", "jst"], gminy: ["jednostk samorzad", "jst"], powiat: ["jednostk samorzad", "jst"], samorzad: ["jednostk samorzad", "jst"],
+    wojewodz: ["jednostk samorzad", "jst"], miast: ["jednostk samorzad", "jst"], jst: ["jednostk samorzad"],
+    limi: ["relacj", "wskaznik", "limit"], limit: ["relacj", "wskaznik"], dlug: ["zadluz", "dlug"], zadluz: ["dlug"],
+    obligac: ["papier wartosciow", "obligac"], kredy: ["kredyt", "pozyczk"], pozyczk: ["kredyt"],
+    panst: ["panstw", "skarb"], rzad: ["rada ministrow", "administracj rzadow"], minister: ["minist"],
+    unij: ["uni europejsk", "srodk europejsk"], ue: ["uni europejsk", "srodk europejsk"], eu: ["uni europejsk"],
+    dotacj: ["dotacj"], subwencj: ["subwencj", "dotacj"], wydatkow: ["wydatk"], kar: ["odpowiedzialn", "naruszeni"],
+    audyto: ["audyt"], vat: ["podatk od towar", "vat"], pit: ["podatk dochodow od osob fizyczn", "pit"], cit: ["podatk dochodow od osob prawn", "cit"],
+    ulg: ["ulg", "odlicz", "zwolni"], ulga: ["ulg", "odlicz", "zwolni"], dziec: ["dziec", "dzieck", "maloletn"], dzieci: ["dziec", "dzieck", "maloletn"],
+    split: ["podzielon platnos"], payment: ["platnos"], akcyz: ["akcyz"], bankow: ["bank"], kara: ["kar", "sankcj", "odsetk"], termin: ["termin", "przedawni"], ksiegow: ["ksiegow", "rachunkowos"], zwrot: ["zwrot"], przetarg: ["zamowie"],
+  };
+  /** Zapytanie → lista słów; każde słowo to lista alternatywnych wzorców (rdzeń + synonimy). */
+  function queryMatchers(q) {
+    return fold(q).split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !["w", "o", "na", "do", "z", "i", "a", "od", "dla", "jak", "czy", "co"].includes(w)).map((w) => {
+      const r = rootOf(w);
+      const syn = SYNONYMS[r] || SYNONYMS[w] || SYNONYMS[w.slice(0, 5)] || SYNONYMS[w.slice(0, 4)] || [];
+      return [r, ...syn].map((alt) => new RegExp("(^|[^a-z0-9])" + alt.split(" ").map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[a-z]*[^a-z0-9]+(?:[a-z]+[^a-z0-9]+)?")));
+    });
+  }
+  const hits = (text, ms) => { const f = fold(text); return ms.filter((alts) => alts.some((m) => m.test(f))).length; };
+  const matchesAll = (text, ms) => hits(text, ms) === ms.length;
+  const enough = (n, ms) => n >= (ms.length <= 2 ? ms.length : ms.length - 1);
+  function highlight(text, q) {
+    const words = fold(q).split(/[^a-z0-9]+/).filter((w) => w.length > 2).flatMap((w) => { const r = rootOf(w); return [r, ...((SYNONYMS[r] || SYNONYMS[w] || []).map((x) => x.split(" ")[0]))]; });
+    let html = esc(text);
+    if (!words.length) return html;
+    // dopasowanie na tekście ze znakami diakrytycznymi: budujemy mapę znaków
+    const src = html, f = fold(src);
+    const marks = new Array(src.length).fill(false);
+    words.forEach((w) => { let i = f.indexOf(w); while (i >= 0) { for (let k = i; k < i + w.length; k++) marks[k] = true; i = f.indexOf(w, i + 1); } });
+    let out = "", open = false;
+    for (let i = 0; i < src.length; i++) {
+      if (marks[i] && !open) { out += "<mark>"; open = true; }
+      if (!marks[i] && open) { out += "</mark>"; open = false; }
+      out += src[i];
+    }
+    return out + (open ? "</mark>" : "");
+  }
+  function snippet(text, q, len = 260) {
+    const ms = queryMatchers(q);
+    const f = fold(text);
+    let pos = 0;
+    outer: for (const alts of ms) for (const m of alts) { const r = m.exec(f); if (r) { pos = r.index; break outer; } }
+    const start = Math.max(0, pos - 80);
+    return (start ? "… " : "") + text.slice(start, start + len).replace(/\n/g, " ") + (start + len < text.length ? " …" : "");
+  }
+  /** Zamienia odesłania „art. 243” na linki do przeglądarki artykułów. */
+  function linkRefs(html, kbId, known) {
+    return html.replace(/\b(art\.\s)(\d+[a-z]*)(?![a-z0-9])/g, (m, a, n) => (known.has(n) ? `${a}<a href="#/slownik/${kbId}/art/${n}">${n}</a>` : m));
+  }
+  const fmtLegal = (text, kbId, known, q) => text.split("\n").map((p) => `<p class="legal-p ${/^\d+[a-z]*\)|^[a-z]\)|^–/.test(p) ? "ind" : ""}">${linkRefs(q ? highlight(p, q) : esc(p), kbId, known)}</p>`).join("");
+
+
+  /** Wyszukiwanie w jednej bazie: pojęcia (ranking), definicje ustawowe, artykuły. */
+  function searchKB(kb, q, cat) {
+    const ms = queryMatchers(q);
+    if (!ms.length) return { cs: [], ds: [], as: [], best: 0 };
+    // trafność: każde słowo zapytania punktowane wg najlepszego pola (nazwa 3, synonim 2, objaśnienie/przepis 1)
+    const score = (c) => {
+      let sc = 0, n = 0;
+      for (const alts of ms) {
+        const t = (x) => alts.some((m) => m.test(fold(x)));
+        const w = t(c.term) ? 3 : c.aliases.some(t) ? 2 : t(c.plain) || c.provisions.some((p) => t(p.text)) ? 1 : 0;
+        if (w) { sc += w; n++; }
+      }
+      return enough(n, ms) ? sc + n * 2 : 0;
+    };
+    const cs = kb.concepts.filter((c) => !cat || c.cat === cat).map((c) => [c, score(c)]).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1]).map(([c]) => c);
+    const ds = kb.definitions.map((d) => [d, hits(d.term, ms) * 2 + hits(d.def, ms)]).filter(([d]) => hits(d.term + " " + d.def, ms) === ms.length).sort((a, b) => b[1] - a[1]).map(([d]) => d);
+    // artykuły: liczba trafionych słów + premia za frazę (słowa obok siebie) + gęstość wystąpień
+    const phrase = ms.length > 1 ? new RegExp(ms.map((alts) => "(?:" + alts.map((m) => m.source.replace("(^|[^a-z0-9])", "")).join("|") + ")[a-z]*").join("[^a-z0-9]+(?:[a-z]+[^a-z0-9]+)?"), "g") : null;
+    const scored = kb.articles.filter((a) => !a.repealed).map((a) => {
+      const f = fold(a.text);
+      const n = ms.filter((alts) => alts.some((m) => m.test(f))).length;
+      if (!enough(n, ms)) return null;
+      const ph = phrase ? (f.match(phrase) || []).length : 0;
+      const occ = ms.reduce((acc, alts) => acc + alts.reduce((x, m) => x + (f.match(new RegExp(m.source, "g")) || []).length, 0), 0);
+      return [a, n * 10 + Math.min(ph, 5) * 6 + Math.min(occ / Math.max(f.length / 1000, 1), 8)];
+    }).filter(Boolean).sort((x, y) => y[1] - x[1]);
+    // trafność całej ustawy: najlepszy artykuł + premie za pojęcie i definicję
+    const fullConcept = cs.some((c) => hits([c.term, ...c.aliases, c.plain].join(" "), ms) === ms.length);
+    const best = (scored[0] ? scored[0][1] : 0) + (fullConcept ? 30 : 0) + (ds.length ? 12 : 0);
+    return { cs, ds, as: scored.map(([a]) => a), best };
+  }
+
+  async function viewGlossaryAll(index, opts) {
+    const totals = index.reduce((a, x) => ({ art: a.art + x.articles, def: a.def + x.definitions, poj: a.poj + x.concepts }), { art: 0, def: 0, poj: 0 });
+    app.innerHTML = `
+      <h1>Słownik pojęć i wyszukiwarka przepisów</h1>
+      <p class="lead">Baza wiedzy z aktualnych tekstów ujednoliconych ${index.length} ustaw: ${totals.art.toLocaleString("pl-PL")} artykułów, ${totals.def} definicji ustawowych i ${totals.poj} pojęć z objaśnieniami. Wpisz pojęcie lub pytanie, np. „limit długu gminy”, „marża VAT”, „ulga na dzieci”, „tajemnica bankowa”.</p>
+      <div class="search-row">${kbPicker(index, "all")}</div>
+      <div class="card">
+        <div class="search-row"><input type="search" id="kq" placeholder="Szukaj we wszystkich ustawach…" aria-label="Szukaj we wszystkich ustawach" autofocus></div>
+        <div id="kres"></div>
+      </div>`;
+    bindPicker();
+    const input = document.getElementById("kq");
+    input.value = opts.q || "";
+    const render = async () => {
+      const q = input.value.trim();
+      const out = document.getElementById("kres");
+      if (!q) {
+        out.innerHTML = `<table><thead><tr><th>Ustawa</th><th>Źródło</th><th>Artykuły</th><th>Definicje</th><th>Pojęcia</th></tr></thead><tbody>${index.map((x) => `<tr><td><a href="#/slownik/${x.id}">${esc(x.name)}</a></td><td class="small">${esc(x.source)}</td><td class="num">${x.articles}</td><td class="num">${x.definitions}</td><td class="num">${x.concepts || "–"}</td></tr>`).join("")}</tbody></table>`;
+        return;
+      }
+      out.innerHTML = `<div class="skeleton" style="height:120px"></div>`;
+      const kbs = await Promise.all(index.map((x) => loadKB(x.id)));
+      if (input.value.trim() !== q) return; // użytkownik pisze dalej
+      const res = kbs.map((kb) => ({ kb, ...searchKB(kb, q) })).filter((r) => r.cs.length + r.ds.length + r.as.length).sort((a, b) => b.best - a.best);
+      out.innerHTML = res.length ? res.map(({ kb, cs, ds, as }) => {
+        const known = new Set(kb.articles.map((a) => a.art));
+        return `<div class="kb-group">
+          <div class="law-head"><h3 style="margin:0">${esc(kb.name)}</h3><a class="btn" href="#/slownik/${kb.id}?q=${encodeURIComponent(q)}">Wszystkie wyniki w tej ustawie →</a></div>
+          <p class="muted small">Pojęcia: ${cs.length} · definicje: ${ds.length} · artykuły: ${as.length}</p>
+          ${cs.slice(0, 2).map((c) => `<div class="proc"><a class="proc-title" href="#/slownik/${kb.id}/pojecie/${encodeURIComponent(c.term)}">${highlight(c.term, q)}</a><div class="small">${highlight(c.plain, q)}</div></div>`).join("")}
+          ${ds.slice(0, 3).map((d) => `<div class="proc"><b>${highlight(d.term, q)}</b> – <span class="small">${highlight(d.def.slice(0, 240), q)}${d.def.length > 240 ? " …" : ""}</span> <a href="#/slownik/${kb.id}/art/${d.art}">${esc(d.ref)}</a></div>`).join("")}
+          ${as.slice(0, 3).map((a) => `<div class="proc"><a class="proc-title" href="#/slownik/${kb.id}/art/${a.art}">Art. ${esc(a.art)}</a> <span class="proc-meta">${esc(a.rozdzial || a.dzial)}</span><div class="small">${linkRefs(highlight(snippet(a.text, q), q), kb.id, known)}</div></div>`).join("")}
+        </div>`;
+      }).join("") : `<p class="muted">Brak wyników. Spróbuj innego sformułowania.</p>`;
+    };
+    let t;
+    input.addEventListener("input", () => { clearTimeout(t); t = setTimeout(render, 250); });
+    render();
+  }
+  const kbPicker = (index, cur) => `<select id="kb-pick" aria-label="Ustawa"><option value="all" ${cur === "all" ? "selected" : ""}>Wszystkie ustawy (${index.length})</option>${index.map((x) => `<option value="${x.id}" ${x.id === cur ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`;
+  function bindPicker() {
+    const pick = document.getElementById("kb-pick");
+    if (pick) pick.addEventListener("change", () => { const q = (document.getElementById("kq") || {}).value || ""; location.hash = `#/slownik/${pick.value}${q ? "?q=" + encodeURIComponent(q) : ""}`; });
+  }
+
+  async function viewGlossary(kbId, sub, arg, opts = {}) {
+    let index = [];
+    try { index = await (await fetch("data/kb/index.json")).json(); } catch (_) {}
+    if (!index.length) { app.innerHTML = `<p class="muted">Brak bazy wiedzy. Uruchom scripts/build_glossary.py.</p>`; return; }
+    kbId = kbId || "all";
+    if (kbId === "all") return viewGlossaryAll(index, opts);
+    app.innerHTML = `<div class="skeleton"></div>`;
+    const kb = await loadKB(kbId);
+    const known = new Set(kb.articles.map((a) => a.art));
+    const meta = `<p class="muted small">${esc(kb.name)} · ${esc(kb.source)} · ${kb.articles.length} artykułów · ${kb.concepts.length} pojęć · ${kb.definitions.length} definicji ustawowych${kb.pdf ? ` · <a href="${esc(kb.pdf)}" target="_blank" rel="noopener">tekst ujednolicony (PDF) ↗</a>` : ""}</p>`;
+
+    if (sub === "art") {
+      const a = kb.articles.find((x) => x.art === arg);
+      if (!a) { app.innerHTML = `<p>Nie znaleziono art. ${esc(arg)}.</p>`; return; }
+      const i = kb.articles.indexOf(a);
+      const prev = kb.articles[i - 1], next = kb.articles[i + 1];
+      const concepts = kb.concepts.filter((c) => c.provisions.some((p) => p.art === a.art));
+      const citedBy = kb.articles.filter((x) => x.art !== a.art && new RegExp(`\\bart\\. ${a.art.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`).test(x.text)).map((x) => x.art);
+      app.innerHTML = `
+        <p><a href="#/slownik/${kbId}">← Słownik: ${esc(kb.name)}</a></p>
+        <div class="card">
+          <div class="law-head"><div><span class="tag">${esc(a.dzial)}</span> ${a.rozdzial ? `<span class="tag">${esc(a.rozdzial)}</span>` : ""}<h1 style="margin-top:8px">Art. ${esc(a.art)}</h1></div>
+          <div class="btns">${prev ? `<a class="btn" href="#/slownik/${kbId}/art/${prev.art}">← art. ${prev.art}</a>` : ""}${next ? `<a class="btn" href="#/slownik/${kbId}/art/${next.art}">art. ${next.art} →</a>` : ""}</div></div>
+          <div class="legal">${fmtLegal(a.text, kbId, known)}</div>
+          ${concepts.length ? `<h3>Pojęcia zdefiniowane w tym artykule</h3><div class="chips">${concepts.map((c) => `<a class="chip" href="#/slownik/${kbId}/pojecie/${encodeURIComponent(c.term)}">${esc(c.term)}</a>`).join("")}</div>` : ""}
+          ${citedBy.length ? `<h3>Odsyłają do niego (${citedBy.length})</h3><div class="chips">${citedBy.map((n) => `<a class="chip" href="#/slownik/${kbId}/art/${n}">art. ${n}</a>`).join("")}</div>` : ""}
+        </div>`;
+      return;
+    }
+
+    const conceptCard = (c, q, open) => `
+      <div class="card concept" id="c-${esc(c.term)}">
+        <div class="law-head"><h3 style="margin:0">${q ? highlight(c.term, q) : esc(c.term)}</h3><span class="tag">${esc(c.cat)}</span></div>
+        ${c.aliases.length ? `<div class="muted small">Także: ${c.aliases.map(esc).join(", ")}</div>` : ""}
+        <p style="margin-top:8px">${q ? highlight(c.plain, q) : esc(c.plain)}</p>
+        <details ${open ? "open" : ""}><summary>Brzmienie przepisu: ${c.provisions.map((p) => esc(p.ref)).join(", ")}</summary>
+          ${c.provisions.map((p) => `<div class="legal"><div class="legal-ref"><a href="#/slownik/${kbId}/art/${p.art}">${esc(p.ref)}</a></div>${fmtLegal(p.text.length > 2500 ? p.text.slice(0, 2500) + " …" : p.text, kbId, known)}</div>`).join("")}
+        </details>
+        ${c.usedIn.length ? `<div class="muted small" style="margin-top:8px">Występuje lub jest przywoływane w ${c.usedIn.length} innych artykułach: ${c.usedIn.slice(0, 12).map((n) => `<a href="#/slownik/${kbId}/art/${n}">${n}</a>`).join(", ")}${c.usedIn.length > 12 ? " …" : ""}</div>` : ""}
+      </div>`;
+
+    if (sub === "pojecie") {
+      const c = kb.concepts.find((x) => x.term === arg);
+      app.innerHTML = `<p><a href="#/slownik/${kbId}">← Słownik: ${esc(kb.name)}</a></p>` + (c ? conceptCard(c, "", true) : `<p>Nie znaleziono pojęcia.</p>`);
+      return;
+    }
+
+    const cats = [...new Set(kb.concepts.map((c) => c.cat))];
+    app.innerHTML = `
+      <h1>Słownik: ${esc(kb.name)}</h1>
+      <p class="lead">${kb.concepts.length ? "Objaśnienia najważniejszych pojęć z brzmieniem przepisów oraz pełnotekstowe" : "Definicje ustawowe i pełnotekstowe"} przeszukiwanie całej ustawy. Wpisz pojęcie albo pytanie, np. „limit długu gminy”, „dotacja zwrot”, „art. 243”.</p>
+      <div class="search-row">${kbPicker(index, kbId)}</div>
+      ${meta}
+      <div class="card">
+        <div class="search-row">
+          <input type="search" id="kq" placeholder="Szukaj pojęcia lub przepisu…" aria-label="Szukaj w słowniku i ustawie" autofocus>
+          <select id="kcat" aria-label="Kategoria"><option value="">Wszystkie kategorie</option>${cats.map((c) => `<option>${esc(c)}</option>`).join("")}</select>
+        </div>
+        <div id="kres"></div>
+      </div>`;
+    bindPicker();
+    document.getElementById("kq").value = opts.q || "";
+
+    const render = () => {
+      const q = document.getElementById("kq").value.trim();
+      const cat = document.getElementById("kcat").value;
+      const out = document.getElementById("kres");
+      const pool = kb.concepts.filter((c) => !cat || c.cat === cat);
+      if (!q) {
+        out.innerHTML = (kb.concepts.length ? "" : `<p class="muted small">Dla tej ustawy nie ma jeszcze opracowanych pojęć z objaśnieniami – dostępne są definicje ustawowe i wyszukiwanie w treści.</p>`) + cats.filter((c) => !cat || c === cat).map((ct) => `<h3 class="cat-h">${esc(ct)}</h3><div class="chips">${pool.filter((c) => c.cat === ct).map((c) => `<a class="chip" href="#/slownik/${kbId}/pojecie/${encodeURIComponent(c.term)}">${esc(c.term)}</a>`).join("")}</div>`).join("") +
+          `<h3 class="cat-h">Definicje ustawowe („rozumie się przez to”)</h3><table><tbody>${kb.definitions.map((d) => `<tr><td><b>${esc(d.term)}</b></td><td class="small">${esc(d.def.slice(0, 220))}${d.def.length > 220 ? " …" : ""}</td><td class="num"><a href="#/slownik/${kbId}/art/${d.art}">${esc(d.ref)}</a></td></tr>`).join("")}</tbody></table>`;
+        return;
+      }
+      // bezpośrednie odwołanie do artykułu
+      const artRef = /^art\.?\s*(\d+[a-z]*)$/i.exec(q);
+      if (artRef && known.has(artRef[1].toLowerCase())) { location.hash = `#/slownik/${kbId}/art/${artRef[1].toLowerCase()}`; return; }
+      if (!queryMatchers(q).length) { out.innerHTML = ""; return; }
+      const { cs, ds, as } = searchKB(kb, q, cat);
+      out.innerHTML = `
+        <p class="muted small">Pojęcia: ${cs.length} · definicje ustawowe: ${ds.length} · artykuły: ${as.length}</p>
+        ${cs.slice(0, 8).map((c) => conceptCard(c, q, false)).join("")}
+        ${ds.length ? `<h3 class="cat-h">Definicje ustawowe</h3>${ds.map((d) => `<div class="proc"><b>${highlight(d.term, q)}</b> – ${highlight(d.def.slice(0, 400), q)} <a href="#/slownik/${kbId}/art/${d.art}">${esc(d.ref)}</a></div>`).join("")}` : ""}
+        ${as.length ? `<h3 class="cat-h">Przepisy zawierające szukane słowa (${as.length})</h3>${as.slice(0, 60).map((a) => `<div class="proc"><a class="proc-title" href="#/slownik/${kbId}/art/${a.art}">Art. ${esc(a.art)}</a> <span class="proc-meta">${esc(a.rozdzial || a.dzial)}</span><div class="small">${highlight(snippet(a.text, q), q)}</div></div>`).join("")}${as.length > 60 ? `<p class="muted small">Pokazano 60 z ${as.length} – doprecyzuj zapytanie.</p>` : ""}` : ""}
+        ${!cs.length && !ds.length && !as.length ? `<p class="muted">Brak wyników. Spróbuj krótszego lub innego sformułowania.</p>` : ""}`;
+    };
+    let t;
+    document.getElementById("kq").addEventListener("input", () => { clearTimeout(t); t = setTimeout(render, 150); });
+    document.getElementById("kcat").addEventListener("change", render);
+    render();
+  }
+
   // ---------- routing ----------
   function route() {
-    const h = location.hash.replace(/^#\/?/, "");
-    const [section, param] = h.split("/");
+    const [h, qs] = location.hash.replace(/^#\/?/, "").split("?");
+    const opts = Object.fromEntries(new URLSearchParams(qs || ""));
+    const [section, param, sub, arg] = h.split("/").map((x) => (x ? decodeURIComponent(x) : x));
     let active = "overview";
     if (section === "ustawa" || section === "ustawy") { active = "laws"; viewLaw(param || LAWS[0].id); }
+    else if (section === "slownik") { active = "glossary"; viewGlossary(param, sub, arg, opts); }
     else if (section === "sejm") { active = "sejm"; viewSejm(); }
     else if (section === "szukaj") { active = "search"; viewSearch(); }
     else if (section === "metodologia") { active = "method"; viewMethod(); }
@@ -532,4 +769,6 @@
   }
   window.addEventListener("hashchange", route);
   route();
+  // sprawdzenie połączenia z API niezależnie od otwartej zakładki (ustawia znacznik statusu)
+  if (LAWS[0]) getAct(LAWS[0].current.eli).catch(() => {});
 })();

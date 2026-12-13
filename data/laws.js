@@ -37,13 +37,16 @@ window.LAWS = [
       { date: "2014-01-01", impact: "high", title: "Stabilizująca reguła wydatkowa (SRW) i art. 243 dla JST", before: "Reguła tymczasowa (CPI + 1 pkt proc.); JST – limity 15%/60% dochodów.", after: "SRW (art. 112aa) wiąże wzrost wydatków ze średniookresowym wzrostem PKB i inflacją, z korektą przy wysokim długu/deficycie; JST – indywidualny wskaźnik zadłużenia oparty na nadwyżce operacyjnej." },
       { date: "2019-01-01", impact: "medium", title: "Zmiany wskaźnika zadłużenia JST", before: "Relacja z art. 243 liczona jako średnia z 3 lat.", after: "Wydłużenie okresu uśredniania (do 7 lat) – mniejsza zmienność limitu, łatwiejsze planowanie inwestycji." },
       { date: "2020-04-01", impact: "high", title: "Pandemia: finansowanie poza budżetem i łagodzenie reguł", before: "Wydatki antykryzysowe co do zasady przez budżet państwa i w ramach reguł.", after: "Fundusze pozabudżetowe (m.in. Fundusz Przeciwdziałania COVID-19 w BGK), wyłączenia z SRW i luzowanie reguł dla JST; spadek przejrzystości – część długu poza definicją krajową." },
-      { date: "2024-04-30", impact: "medium", title: "Nowe unijne ramy fiskalne", before: "Krajowe reguły oparte na SRW i progach ostrożnościowych; UE – Pakt stabilności w dotychczasowej formie.", after: "UE przyjmuje zreformowane zasady (ścieżka wydatków netto). Dostosowanie krajowych przepisów – sprawdź bieżące projekty w panelu „Prace w Sejmie”." }
+      { date: "2024-12-20", impact: "high", title: "Nowe unijne ramy fiskalne i Rada Fiskalna", before: "Krajowe reguły (SRW, progi ostrożnościowe) i Wieloletni Plan Finansowy Państwa; brak niezależnej instytucji fiskalnej.", after: "Rozdział o WPFP uchylony; Rada Ministrów przyjmuje średniookresowy plan budżetowo-strukturalny wg rozporządzenia UE 2024/1263 (art. 4a); korekta reguły wydatkowej powiązana ze ścieżką wydatków netto zatwierdzoną przez Radę UE (art. 112ab); opinie Rady Fiskalnej (ustawa z 20 grudnia 2024 r.), m.in. przy przekroczeniu limitu wydatków (art. 112ac)." },
+      { date: "2024-01-01", impact: "medium", title: "Przepisy epizodyczne dla JST na lata 2024–2029", before: "Sztywne relacje z art. 242 i 243.", after: "JST mogą przekraczać relację z art. 242 (w granicach wcześniejszych nadwyżek) i nie zachować wskaźnika z art. 243, jeśli dług nie przekroczy 100% skorygowanych dochodów (art. 296a–296c)." },
     ],
     keyChanges: [
       "Przejście od planowania rocznego do wieloletniego (WPFP, WPF JST).",
       "Liczbowe reguły fiskalne: od braku reguły → CPI+1 → stabilizująca reguła wydatkowa.",
       "Limit długu JST: sztywne 15%/60% → indywidualny wskaźnik (art. 243) uzależniony od nadwyżki operacyjnej.",
-      "Od 2020 r. rosnąca rola funduszy pozabudżetowych (BGK, PFR) – realna skala zadłużenia szersza niż krajowa definicja długu."
+      "Od 2020 r. rosnąca rola funduszy pozabudżetowych (BGK, PFR); obecnie reguła wydatkowa obejmuje także fundusze w BGK (art. 112aa), choć krajowa definicja długu pozostaje węższa niż unijna.",
+      "Progi ostrożnościowe: z trzech (50/55/60% PKB) zostały dwa – próg 50% uchylono (art. 86 ust. 1 pkt 1).",
+      "Wieloletni Plan Finansowy Państwa zastąpiony unijnym planem budżetowo-strukturalnym; nowa instytucja – Rada Fiskalna."
     ]
   },
   {

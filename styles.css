@@ -76,7 +76,7 @@ main { padding-top: 28px; padding-bottom: 40px; min-height: 60vh; outline: none;
 .law-list a:hover { background: var(--bg); color: var(--ink); }
 .law-list a.active { background: var(--blue-soft); color: var(--ink); font-weight: 600; }
 
-.law-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.law-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .law-meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .88rem; color: var(--ink-2); margin: 6px 0 10px; }
 .tag { display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--ink-2); }
 .btns { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -169,3 +169,17 @@ button.btn { font: inherit; font-size: .9rem; }
   .diff { grid-template-columns: 1fr; }
   .diff .arrow { transform: rotate(90deg); }
 }
+
+/* Słownik */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chip { font-size: .85rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); text-decoration: none; color: var(--ink); }
+.chip:hover { border-color: var(--blue); background: var(--blue-soft); }
+.cat-h { margin-top: 18px; }
+.concept { box-shadow: none; margin-bottom: 12px; }
+.legal { background: var(--bg); border-left: 3px solid var(--blue); border-radius: 6px; padding: 10px 14px; margin-top: 8px; font-family: var(--serif); font-size: .95rem; }
+.legal-ref { font-family: var(--font); font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+.legal-p { margin: 0 0 4px; }
+.legal-p.ind { padding-left: 1.4em; }
+mark { background: color-mix(in srgb, var(--amber) 35%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+.kb-group { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+.kb-group:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
