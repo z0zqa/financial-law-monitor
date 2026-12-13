@@ -93,7 +93,9 @@
       const seen = new Set();
       return arr.map(norm).filter((x) => x.id && !seen.has(x.id) && seen.add(x.id));
     };
-    return { amend: uniq(amend).sort((a, b) => a.year - b.year), uniform: uniq(uniform).sort((a, b) => a.year - b.year) };
+    const pos = (x) => +(x.id.split("/")[2] || 0);
+    const byDate = (a, b) => a.year - b.year || pos(a) - pos(b);
+    return { amend: uniq(amend).sort(byDate), uniform: uniq(uniform).sort(byDate) };
   }
 
   /** Historia nowelizacji dla całego obszaru (poprzednie ustawy + obecna). */
@@ -423,35 +425,43 @@
       <div class="card">
         <div class="search-row">
           <input type="search" id="proc-q" placeholder="Filtruj, np. VAT, KSeF, budżet, kryptoaktywa…" aria-label="Filtruj procesy">
+          <select id="proc-cat" aria-label="Kategoria"><option value="">Wszystkie kategorie</option>${window.PROCESS_CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
+          <select id="proc-status" aria-label="Status"><option value="">Wszystkie</option><option value="open">W toku</option><option value="passed">Uchwalone</option></select>
           <select id="proc-sort" aria-label="Sortowanie"><option value="change">Ostatnio zmieniane</option><option value="start">Najnowsze projekty</option></select>
         </div>
         <div id="procs"><div class="skeleton"></div></div>
       </div>`;
     let procs;
     try {
-      procs = await getJSON(`/sejm/term${TERM}/processes`);
+      procs = await getJSON(`/sejm/term${TERM}/processes?limit=5000`);
     } catch (_) {
       document.getElementById("procs").innerHTML = offlineNote();
       return;
     }
-    const re = new RegExp(window.FINANCE_KEYWORDS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "i");
-    const fin = (Array.isArray(procs) ? procs : []).filter((p) => re.test(p.title || ""));
+    const cats = window.PROCESS_CATEGORIES;
+    const fin = (Array.isArray(procs) ? procs : [])
+      .map((p) => ({ ...p, cat: cats.find((c) => c.re.test(p.title || "")) }))
+      .filter((p) => p.cat);
     const render = () => {
       const q = document.getElementById("proc-q").value.trim().toLowerCase();
       const sort = document.getElementById("proc-sort").value;
+      const cat = document.getElementById("proc-cat").value;
+      const st = document.getElementById("proc-status").value;
       const list = fin
         .filter((p) => !q || (p.title || "").toLowerCase().includes(q) || String(p.number).includes(q))
+        .filter((p) => !cat || p.cat.id === cat)
+        .filter((p) => !st || (st === "passed" ? p.passed === true : p.passed !== true))
         .sort((a, b) => String(sort === "start" ? b.processStartDate : b.changeDate || b.processStartDate).localeCompare(String(sort === "start" ? a.processStartDate : a.changeDate || a.processStartDate)));
       document.getElementById("procs").innerHTML =
         `<p class="muted small">${list.length} z ${fin.length} procesów finansowych (spośród ${procs.length} w kadencji).</p>` +
         list.slice(0, 150).map((p) => `
           <div class="proc">
             <a class="proc-title" href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.title)}</a>
-            <div class="proc-meta">Druk nr ${esc(p.number)} · wpłynął ${fmtDate(p.processStartDate || p.documentDate)}${p.changeDate ? ` · ostatnia zmiana ${fmtDate(p.changeDate)}` : ""}${p.documentType ? ` · ${esc(p.documentType)}` : ""}${p.passed === true ? " · <b>uchwalony</b>" : ""}</div>
+            <div class="proc-meta"><span class="tag">${esc(p.cat.name)}</span> Druk nr ${esc(p.number)} · wpłynął ${fmtDate(p.processStartDate || p.documentDate)}${p.changeDate ? ` · ostatnia zmiana ${fmtDate(p.changeDate)}` : ""}${p.documentType ? ` · ${esc(p.documentType)}` : ""}${p.passed === true ? " · <b>uchwalony</b>" : ""}${p.ELI ? ` · <a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : ""}</div>
           </div>`).join("");
     };
     document.getElementById("proc-q").addEventListener("input", render);
-    document.getElementById("proc-sort").addEventListener("change", render);
+    ["proc-sort", "proc-cat", "proc-status"].forEach((id) => document.getElementById(id).addEventListener("change", render));
     render();
   }
 

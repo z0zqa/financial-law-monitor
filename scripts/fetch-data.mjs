@@ -4,7 +4,7 @@
  * aby strona działała także bez dostępu do api.sejm.gov.pl (np. offline, za proxy).
  *
  * Użycie:  node scripts/fetch-data.mjs
- * Wymaga Node.js 18+ (wbudowany fetch).
+ * Wymaga Node.js 18+ (wbudowany fetch). Za proxy: NODE_USE_ENV_PROXY=1 node scripts/fetch-data.mjs
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -19,15 +19,23 @@ const ctx = { window: {} };
 vm.runInNewContext(await readFile(path.join(root, "data/laws.js"), "utf8"), ctx);
 const laws = ctx.window.LAWS;
 
-const paths = new Set([`/sejm/term${TERM}/processes`]);
+const paths = new Set([`/sejm/term${TERM}/processes?limit=5000`]);
 for (const l of laws) for (const a of [...l.lineage, l.current]) paths.add(`/eli/acts/${a.eli}`);
+
+// Zostawiamy tylko pola używane przez stronę – kopia jest wtedy kilkukrotnie mniejsza.
+const PROC_FIELDS = ["number", "title", "processStartDate", "documentDate", "changeDate", "documentType", "passed", "ELI", "displayAddress"];
+function slim(p, j) {
+  if (p.includes("/processes")) return j.map((x) => Object.fromEntries(PROC_FIELDS.filter((f) => x[f] !== undefined).map((f) => [f, x[f]])));
+  const refs = Object.fromEntries(Object.entries(j.references || {}).filter(([k]) => /zmieniaj|jednolit/i.test(k)));
+  return { title: j.title, status: j.status, references: refs };
+}
 
 const cache = {};
 for (const p of paths) {
   process.stdout.write(`GET ${p} … `);
   const r = await fetch(API + p, { headers: { Accept: "application/json" } });
   if (!r.ok) { console.log(`HTTP ${r.status} – pomijam`); continue; }
-  cache[p] = await r.json();
+  cache[p] = slim(p, await r.json());
   console.log("ok");
   await new Promise((res) => setTimeout(res, 200)); // uprzejmie dla API
 }

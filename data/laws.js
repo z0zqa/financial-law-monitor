@@ -327,10 +327,11 @@ window.LAWS = [
   }
 ];
 
-// Słowa kluczowe do filtrowania procesów legislacyjnych w Sejmie (aktualna kadencja).
-window.FINANCE_KEYWORDS = [
-  "finans", "budżet", "podatk", "podatek", "VAT", "akcyz", "ordynacj", "bank", "kredyt",
-  "rachunkowo", "skarbow", "dochod", "opłat", "instrument", "giełd", "kapitałow",
-  "ubezpiecze", "emerytaln", "dług", "obligacj", "inwestycyjn", "płatnicz", "kryptoaktyw",
-  "walut", "Narodowym Banku", "Komisji Nadzoru", "PPK", "KSeF", "cło", "celn"
+// Kategorie do filtrowania procesów legislacyjnych w Sejmie (bieżąca kadencja).
+// Proces trafia do pierwszej pasującej kategorii; pozostałe procesy są pomijane.
+window.PROCESS_CATEGORIES = [
+  { id: "tax", name: "Podatki i cła", re: /podat|\bVAT\b|akcyz|ordynacj|KSeF|celn|skarbow|opłacie skarbowej/i },
+  { id: "budget", name: "Budżet i finanse publiczne", re: /budżet|finansach publicznych|finansów publicznych|długu publicznego|zadłużen|dochodach jednostek|dochodów jednostek|wydatk|regionalnych izbach obrachunkowych|Najwyższej Izbie Kontroli/i },
+  { id: "market", name: "Rynek finansowy i bankowość", re: /bank|kredyt|instrumentami finansowymi|instrumentów finansowych|giełd|rynku kapitałow|obligacj|funduszach inwestycyjnych|kontach inwestycyjnych|usługach płatniczych|płatnicz|kryptoaktyw|walut|Komisji Nadzoru|nadzorze nad rynkiem|ubezpiecze|emerytaln|kapitałow|praniu pieniędzy|rachunkowo|biegłych rewident|Stabilności Finansowej|makroostrożnościow/i },
+  { id: "other", name: "Inne finansowe", re: /finans|opłat/i }
 ];
