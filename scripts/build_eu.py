@@ -345,6 +345,10 @@ def main():
                 if lid not in pl["laws"]:
                     pl["laws"].append(lid)
         stats[lid] = {str(y): v for y, v in sorted(years.items())}
+    # unikalne akty zmieniające (nowelizacja zbiorcza zmienia kilka ustaw – liczymy ją raz)
+    all_acts = {e for lid, lst in per_law.items() for e in lst[1:]}
+    eu_acts = {e for e in all_acts if any(d["celex"] and d["celex"][0] == "3" and "R(" not in d["celex"] for d in sejm.get(e, {}).get("directives", []))}
+    totals = {"acts": len(all_acts), "euActs": len(eu_acts)}
     log(f"Akty UE powołane w nowelizacjach: {len(eu)}")
 
     meta = celex_meta(eu)
@@ -423,6 +427,7 @@ def main():
         "sources": {"sejm": SEJM, "cellar": SPARQL},
         "since": SINCE,
         "stats": stats,
+        "totals": totals,
         "acts": sorted(keep.values(), key=lambda a: (-len(a["pl"]), a["celex"])),
         "proposals": out_props,
     }

@@ -182,7 +182,7 @@
     const yScale = (v) => pt + ih - (v / max) * ih;
     const step = max <= 6 ? 1 : max <= 15 ? 2 : max <= 30 ? 5 : 10;
 
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Liczba aktów zmieniających w kolejnych latach">`;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Liczba aktów zmieniających w kolejnych latach; romby oznaczają opisane reformy">`;
     svg += `<g class="grid">`;
     for (let v = 0; v <= max; v += step) svg += `<line x1="${pl}" x2="${W - pr}" y1="${yScale(v)}" y2="${yScale(v)}"/>`;
     svg += `</g><g class="axis">`;
@@ -264,9 +264,9 @@
       </div></div>
 
       <div class="kpis">
-        <div class="kpi"><span>Monitorowane ustawy</span><b>${LAWS.length}</b><em>${cats.size} obszary: finanse publiczne, podatki, rynek finansowy i kapitałowy</em></div>
+        <div class="kpi"><span>Monitorowane ustawy</span><b>${LAWS.length}</b><em>${cats.size} ${cats.size >= 5 ? "obszarów" : "obszary"}: ${catNames.map((c) => c.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " i $1")}</em></div>
         <div class="kpi"><span>Akty zmieniające łącznie</span><b id="kpi-amend">…</b><em id="kpi-amend-sub">z ustawami-poprzedniczkami</em></div>
-        <div class="kpi"><span>Nowelizacje w ${THIS_YEAR} r.</span><b id="kpi-year">…</b><em id="kpi-year-sub">&nbsp;</em></div>
+        <div class="kpi"><span>Akty zmieniające w ${THIS_YEAR} r.</span><b id="kpi-year">…</b><em id="kpi-year-sub">&nbsp;</em></div>
         <div class="kpi"><span>Projekty finansowe w toku w Sejmie</span><b id="kpi-procs">…</b><em id="kpi-procs-sub">${TERM}. kadencja</em></div>
       </div>
 
@@ -384,9 +384,16 @@
       return counts;
     });
     LAWS.forEach((l) => l.lineage.concat([l.current]).forEach((a) => (min = Math.min(min, +a.eli.split("/")[1]))));
-    document.getElementById("kpi-amend").textContent = total.toLocaleString("pl-PL");
-    document.getElementById("kpi-amend-sub").textContent = `od ${min} r., z ustawami-poprzedniczkami`;
+    // nowelizacja zbiorcza zmienia kilka ustaw naraz – w liczbach głównych liczymy każdy akt raz
+    const uniq = (pred) => new Set(histories.flatMap((h) => h.flatMap((a) => a.amend.filter(pred).map((x) => x.id)))).size;
+    document.getElementById("kpi-amend").textContent = uniq(() => true).toLocaleString("pl-PL");
+    document.getElementById("kpi-amend-sub").textContent = `od ${min} r., z ustawami-poprzedniczkami · ${total.toLocaleString("pl-PL")} zmian ustaw`;
     renderOverviewBars(rows, min);
+    {
+      const ky = document.getElementById("kpi-year");
+      const yr = (y) => rows.reduce((a, r) => a + (r[y] || 0), 0);
+      if (ky) { ky.textContent = uniq((x) => x.year === THIS_YEAR); document.getElementById("kpi-year-sub").textContent = `${yr(THIS_YEAR)} zmian ustaw · w ${THIS_YEAR - 1} r.: ${uniq((x) => x.year === THIS_YEAR - 1)} aktów`; }
+    }
     renderActivity(rows, min);
     const max = Math.max(1, ...rows.flatMap((r) => Object.values(r)));
     const years = [];
@@ -540,7 +547,7 @@
       <div class="kpis">
         <div class="kpi"><span>Ustawy w zakresie</span><b>${invLaws.length}</b><em>+ wybrane zmiany w CIT i Prawie bankowym</em></div>
         <div class="kpi"><span>Projekty w toku dotyczące inwestorów</span><b id="inv-k-open">…</b><em id="inv-k-open-sub">${TERM}. kadencja Sejmu</em></div>
-        <div class="kpi"><span>Nowelizacje tych ustaw w ${THIS_YEAR} r.</span><b id="inv-k-year">…</b><em id="inv-k-year-sub">&nbsp;</em></div>
+        <div class="kpi"><span>Akty zmieniające te ustawy w ${THIS_YEAR} r.</span><b id="inv-k-year">…</b><em id="inv-k-year-sub">&nbsp;</em></div>
         <div class="kpi"><span>Zaplanowane zmiany</span><b>${future.length}</b><em>${future[0] ? `najbliższa: ${fmtD(future[0].date)} – ${esc(trunc(future[0].title, 40))}` : "brak w opracowaniu"}</em></div>
       </div>
 
@@ -627,9 +634,10 @@
       const el = document.getElementById("inv-amend");
       if (!el) return;
       const items = rows.flatMap(({ l, h }) => ((h.find((x) => x.current) || {}).amend || []).map((a) => ({ ...a, law: l })));
-      const yr = items.filter((a) => a.year === THIS_YEAR).length, prev = items.filter((a) => a.year === THIS_YEAR - 1).length;
-      document.getElementById("inv-k-year").textContent = yr;
-      document.getElementById("inv-k-year-sub").textContent = `w ${THIS_YEAR - 1} r.: ${prev}`;
+      // akt zmieniający kilka ustaw liczymy raz; w podpisie – liczba zmienionych ustaw
+      const acts = (y) => new Set(items.filter((a) => a.year === y).map((a) => a.id)).size;
+      document.getElementById("inv-k-year").textContent = acts(THIS_YEAR);
+      document.getElementById("inv-k-year-sub").textContent = `${items.filter((a) => a.year === THIS_YEAR).length} zmian ustaw · w ${THIS_YEAR - 1} r.: ${acts(THIS_YEAR - 1)} aktów`;
       // ten sam akt może zmieniać kilka ustaw – grupujemy
       const by = new Map();
       items.forEach((a) => { if (!by.has(a.id)) by.set(a.id, { ...a, laws: [] }); by.get(a.id).laws.push(a.law); });
@@ -708,7 +716,7 @@
 
       body.innerHTML = `
         <div class="kpis">
-          <div class="kpi"><span>Nowelizacje wykonujące prawo UE</span><b>${Math.round((100 * euN) / Math.max(tot, 1))}%<small>${euN} z ${tot}</small></b><em>${LAWS.length} ustaw, od ${eu.since} r.</em></div>
+          <div class="kpi"><span>Akty zmieniające wykonujące prawo UE</span>${eu.totals ? `<b>${Math.round((100 * eu.totals.euActs) / Math.max(eu.totals.acts, 1))}%<small>${eu.totals.euActs} z ${eu.totals.acts}</small></b><em>${LAWS.length} ustaw, od ${eu.since} r. · akt zbiorczy liczony raz</em>` : `<b>${Math.round((100 * euN) / Math.max(tot, 1))}%<small>${euN} z ${tot}</small></b><em>${LAWS.length} ustaw, od ${eu.since} r.</em>`}</div>
           <div class="kpi"><span>Wnioski Komisji w toku</span><b>${pending.length}</b><em>DG FISMA i DG TAXUD · ${pending.filter((p) => stalled(p)).length} bez postępu od 2 lat</em></div>
           <div class="kpi"><span>Projekty w Sejmie wykonujące prawo UE</span><b id="eu-k-sejm">…</b><em id="eu-k-sejm-sub">${TERM}. kadencja, obszar finansów</em></div>
           <div class="kpi"><span>Najbliższy termin transpozycji</span><b>${deadlines[0] ? fmtD(deadlines[0].d) : "–"}</b><em>${deadlines[0] ? esc(trunc(euName(deadlines[0].a), 60)) : "brak w zestawie"}</em></div>

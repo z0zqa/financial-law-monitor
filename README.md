@@ -42,7 +42,7 @@ A static website that tracks how Polish financial law has evolved: public financ
   - a before → after timeline of reforms with an act filter, and the latest amending acts fetched live.
   The Sejm view has a matching "relevant to investors" scope filter. Legal information, not investment advice.
 - **EU law** (*Prawo UE*): which EU directives and regulations stand behind changes to the 15 acts, and what is coming from Brussels:
-  - the share of amending acts since 2004 that implement EU law, overall and per act (48% across the 15 acts);
+  - the share of amending acts since 2004 that implement EU law, overall and per act (39%: 331 of 845 amending acts, counting an omnibus act once);
   - 300+ EU acts (MiFID II, MAR, CRR/CRD, BRRD, UCITS, AIFMD, DORA, MiCA, the VAT directive, DAC, ATAD, Pillar 2…) with the Polish acts that implemented them and their own later amendments in the EU;
   - Commission proposals in progress (DG FISMA – financial markets, DG TAXUD – tax) with their stage in the EU procedure, the EU acts they amend and the Polish acts likely to change; each proposal has its own timeline;
   - upcoming transposition deadlines, Sejm bills flagged as implementing EU law (live), and an "EU law sources" box on every act page.
