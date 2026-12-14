@@ -125,3 +125,14 @@ python3 scripts/build_literature.py data/lit-src/finansomania.json <file.pdf>
 ## Adding another act
 
 Add an entry to `data/laws.js` with its ELI identifier (you can find it in the "Szukaj aktu" tab), then run `build_glossary.py` for it. The chart, the list of amendments and the search index update automatically.
+
+## License
+
+© 2026 Zuzanna Czernicka ([github.com/z0zqa](https://github.com/z0zqa)). Licensed under [Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/). See [LICENSE](LICENSE) for the full text.
+
+- **No commercial use.** You may not use this code or its content, or adapt them, for commercial purposes (selling it, or using it in a paid product or service). For commercial use, ask the author for written permission.
+- **Credit the author.** Any use, copy or adaptation must name the author, link to the license and say whether you made changes, for example:
+
+  > "Monitor prawa finansowego" by Zuzanna Czernicka (https://github.com/z0zqa), licensed under CC BY-NC 4.0. Changes: …
+
+The license covers the author's own work: code, editorial content and how the data is compiled. Third-party material keeps its own terms: texts of legal acts (not subject to copyright, art. 4 of the Polish Copyright Act), EU data (© European Union, Commission reuse policy), *Finansomania* (CC BY-NC-ND 4.0), quotations from the GPW/FERK textbook (right of quotation) and the Inter and Source Serif 4 fonts (SIL OFL 1.1).

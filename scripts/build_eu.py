@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2026 Zuzanna Czernicka (https://github.com/z0zqa) · CC BY-NC 4.0, zob. LICENSE
 """
 Buduje warstwę „Prawo UE” (data/eu.json): które akty Unii Europejskiej kształtują polskie ustawy
 finansowe, jak zmieniają się w UE i co jest w toku w Brukseli.

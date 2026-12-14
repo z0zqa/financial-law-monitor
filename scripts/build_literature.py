@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2026 Zuzanna Czernicka (https://github.com/z0zqa) · CC BY-NC 4.0, zob. LICENSE
 """
 Buduje bazę literatury (strony + skorowidz + struktura rozdziałów) z publikacji w PDF
 oraz łączy pojęcia ze słowników ustaw (data/kb/*.json) z fragmentami literatury.

@@ -63,3 +63,14 @@ Objaśnienia pojęć dopisuje się w `data/kb-src/<id>-concepts.json` (pole `ref
 - `styles.css`, `index.html`.
 
 Opisy mają charakter informacyjny – wiążący jest tekst ogłoszony w Dzienniku Ustaw.
+
+## Licencja
+
+© 2026 Zuzanna Czernicka ([github.com/z0zqa](https://github.com/z0zqa)). Udostępniane na licencji [Creative Commons Uznanie autorstwa – Użycie niekomercyjne 4.0 Międzynarodowe (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/deed.pl). Pełny tekst: [LICENSE](LICENSE).
+
+- **Zakaz użycia komercyjnego.** Kodu i treści nie wolno wykorzystywać ani przerabiać w celach komercyjnych (sprzedaż, płatny produkt lub usługa). Na użycie komercyjne potrzebna jest pisemna zgoda autorki.
+- **Obowiązek podania autorki.** Każde użycie, kopia lub przeróbka musi wskazywać autorkę, link do licencji i informację, czy wprowadzono zmiany, np.:
+
+  > „Monitor prawa finansowego”, autorka: Zuzanna Czernicka (https://github.com/z0zqa), licencja CC BY-NC 4.0. Zmiany: …
+
+Licencja obejmuje własną pracę autorki: kod, opracowanie redakcyjne i sposób zestawienia danych. Materiały osób trzecich zachowują swoje zasady: teksty aktów prawnych (nie są przedmiotem prawa autorskiego – art. 4 ustawy o prawie autorskim), dane UE (© Unia Europejska, zasady ponownego wykorzystania Komisji), *Finansomania* (CC BY-NC-ND 4.0), cytaty z podręcznika GPW/FERK (prawo cytatu) oraz kroje Inter i Source Serif 4 (SIL OFL 1.1).

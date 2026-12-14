@@ -1,4 +1,5 @@
-/* Monitor prawa finansowego – logika strony (bez zależności). */
+/* Monitor prawa finansowego – logika strony (bez zależności).
+   © 2026 Zuzanna Czernicka (https://github.com/z0zqa) · CC BY-NC 4.0 – bez użycia komercyjnego, z podaniem autorki. Zob. LICENSE. */
 (function () {
   "use strict";
 

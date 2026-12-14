@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2026 Zuzanna Czernicka (https://github.com/z0zqa) · CC BY-NC 4.0, zob. LICENSE
 """
 Buduje bazę wiedzy (artykuły + słownik pojęć) z tekstu ujednoliconego ustawy (PDF z ISAP/API Sejmu).
 

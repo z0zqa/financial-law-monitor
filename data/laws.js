@@ -1,3 +1,4 @@
+/* Monitor prawa finansowego – opracowanie redakcyjne. © 2026 Zuzanna Czernicka (https://github.com/z0zqa) · CC BY-NC 4.0, zob. LICENSE. */
 /*
  * Kuratorowana warstwa redakcyjna: stan pierwotny ustaw, kamienie milowe
  * i porównania „przed → po”. Dane liczbowe o nowelizacjach (wykresy) są

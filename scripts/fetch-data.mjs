@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2026 Zuzanna Czernicka (https://github.com/z0zqa) · CC BY-NC 4.0, zob. LICENSE
 /*
  * Pobiera z API Sejmu dane używane przez stronę i zapisuje je w data/cache.json,
  * aby strona działała także bez dostępu do api.sejm.gov.pl (np. offline, za proxy).
