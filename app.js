@@ -515,6 +515,133 @@
   }
   const lawStatusClass = (st) => (/uchyl|wygas|utrat/i.test(st || "") ? "off" : /obowiąz|jednolit/i.test(st || "") ? "ok" : "");
 
+  // ---------- perspektywa inwestora ----------
+  const INV = window.INVESTOR || { laws: [], related: {}, notes: {}, rules: [], coreRe: /$^/, taxRe: /$^/ };
+  const invScope = (p) => (INV.coreRe.test(p.title || "") ? "core" : INV.taxRe.test(p.title || "") ? "tax" : "");
+
+  function viewInvestor(opts = {}) {
+    const invLaws = INV.laws.map((id) => LAWS.find((l) => l.id === id)).filter(Boolean);
+    const relLaws = Object.keys(INV.related).map((id) => LAWS.find((l) => l.id === id)).filter(Boolean);
+    const all = [
+      ...invLaws.flatMap((l) => l.milestones.map((m) => ({ ...m, law: l }))),
+      ...relLaws.flatMap((l) => l.milestones.filter((m) => INV.related[l.id].includes(m.date)).map((m) => ({ ...m, law: l, note: INV.notes[`${l.id}@${m.date}`] }))),
+    ].sort((a, b) => b.date.localeCompare(a.date));
+    const future = all.filter((m) => m.date > TODAY).sort((a, b) => a.date.localeCompare(b.date));
+    const groups = [...invLaws.map((l) => [l.id, l.short]), ["inne", "Inne ustawy (CIT, Prawo bankowe)"]];
+    const st = { ustawa: groups.some(([id]) => id === opts.ustawa) ? opts.ustawa : "", projekty: opts.projekty === "podatki" ? "podatki" : "" };
+
+    app.innerHTML = `
+      <div class="page-head"><div>
+        <div class="eyebrow">Dla inwestora</div>
+        <h1>Zmiany prawa istotne dla inwestora</h1>
+        <p>Rynek kapitałowy, fundusze i oszczędzanie emerytalne, opodatkowanie dochodów kapitałowych oraz nadzór i ochrona inwestorów – zasady obowiązujące dziś, najważniejsze reformy, ostatnie nowelizacje i projekty w Sejmie. Informacje prawne, nie porada inwestycyjna.</p>
+      </div></div>
+
+      <div class="kpis">
+        <div class="kpi"><span>Ustawy w zakresie</span><b>${invLaws.length}</b><em>+ wybrane zmiany w CIT i Prawie bankowym</em></div>
+        <div class="kpi"><span>Projekty w toku dotyczące inwestorów</span><b id="inv-k-open">…</b><em id="inv-k-open-sub">${TERM}. kadencja Sejmu</em></div>
+        <div class="kpi"><span>Nowelizacje tych ustaw w ${THIS_YEAR} r.</span><b id="inv-k-year">…</b><em id="inv-k-year-sub">&nbsp;</em></div>
+        <div class="kpi"><span>Zaplanowane zmiany</span><b>${future.length}</b><em>${future[0] ? `najbliższa: ${fmtD(future[0].date)} – ${esc(trunc(future[0].title, 40))}` : "brak w opracowaniu"}</em></div>
+      </div>
+
+      <div class="feature">
+        <section class="lead-item">
+          <div class="eyebrow">Projekty w Sejmie</div>
+          <div class="panel-h" style="margin-top:6px"><div class="filters" id="inv-proj-f" role="group" aria-label="Rodzaj projektów">
+            <button type="button" class="${st.projekty ? "" : "on"}" aria-pressed="${!st.projekty}" data-cat="">Bezpośrednio dotyczące inwestorów<span class="n" id="inv-n-core">…</span></button>
+            <button type="button" class="${st.projekty ? "on" : ""}" aria-pressed="${!!st.projekty}" data-cat="podatki">Zmiany podatków dochodowych<span class="n" id="inv-n-tax">…</span></button>
+          </div><span class="aside"><a id="inv-proj-all" href="#/sejm?zakres=inwestor">wszystkie w Pracach w Sejmie →</a></span></div>
+          <p class="small muted" id="inv-proj-hint" style="margin:-4px 0 6px"></p>
+          <div id="inv-proj"><p class="muted small">Ładowanie z API Sejmu…</p></div>
+        </section>
+        <aside class="next">
+          <div class="panel-h"><h2>Co nadchodzi</h2></div>
+          ${future.map((m) => `<div class="next-item"><div class="when">${fmtD(m.date)} · <span class="status pending">zaplanowane</span></div><div class="what"><a href="#/ustawa/${m.law.id}">${esc(m.title)}</a></div><div class="why">${esc(m.law.name)} – ${esc(trunc(m.after, 170))}</div></div>`).join("") || `<p class="muted">Brak zaplanowanych zmian w opracowaniu.</p>`}
+          <div class="sub-h">Obowiązujące stawki podatku</div>
+          <ul class="feed">${INV.rules.filter((r) => r.area === "Podatki").map((r) => `<li><span class="d"><a href="#/slownik/${r.law}/art/${r.art}">${esc(r.law.toUpperCase())} ${esc(r.ref)}</a></span><div class="x" style="margin:0">${esc(r.text)}</div></li>`).join("")}</ul>
+        </aside>
+      </div>
+
+      <section class="card">
+        <div class="panel-h"><h2>Zasady obowiązujące dziś</h2><span class="aside">kliknij przepis, aby przeczytać pełne brzmienie</span></div>
+        <table class="rtable"><thead><tr><th>Obszar</th><th>Zasada</th><th>Przepis</th></tr></thead><tbody>
+          ${INV.rules.map((r) => { const l = LAWS.find((x) => x.id === r.law); return `<tr><td data-l="Obszar">${esc(r.area)}</td><td>${esc(r.text)}</td><td class="num" data-l="Przepis"><a href="#/slownik/${r.law}/art/${r.art}">${esc(r.ref)}</a><span class="sub">${esc(l ? l.short : r.law)}</span></td></tr>`; }).join("")}
+        </tbody></table>
+      </section>
+
+      <section class="card">
+        <div class="panel-h"><h2>Najważniejsze zmiany dla inwestorów</h2><div class="filters" id="inv-tl-f" role="group" aria-label="Ustawa"><button type="button" class="${st.ustawa ? "" : "on"}" aria-pressed="${!st.ustawa}" data-cat="">Wszystkie</button>${groups.map(([id, n]) => `<button type="button" class="${id === st.ustawa ? "on" : ""}" aria-pressed="${id === st.ustawa}" data-cat="${id}">${esc(n)}</button>`).join("")}</div></div>
+        <p class="small muted" id="inv-tl-note" style="margin-top:-4px"></p>
+        <ol class="timeline" id="inv-tl"></ol>
+      </section>
+
+      <div class="grid-main">
+        <section class="card">
+          <div class="panel-h"><h2>Ostatnie nowelizacje</h2><span class="aside">akty zmieniające ustawy z zakresu inwestora</span></div>
+          <div id="inv-amend"><p class="muted small">Ładowanie z API Sejmu…</p></div>
+        </section>
+        <section class="card">
+          <div class="panel-h"><h2>Ustawy w zakresie</h2></div>
+          <ul class="feed">${invLaws.map((l) => `<li><span class="d"><a href="#/ustawa/${l.id}">${esc(l.short)}</a></span><div><div class="t"><a href="#/ustawa/${l.id}">${esc(l.name)}</a></div><div class="x">${esc(INV.notes[l.id] || "")}</div><div class="m"><a href="#/slownik/${l.id}">przepisy i pojęcia</a></div></div></li>`).join("")}</ul>
+        </section>
+      </div>`;
+
+    // oś zmian z filtrem ustawy
+    const tl = document.getElementById("inv-tl");
+    const drawTl = () => {
+      const list = all.filter((m) => !st.ustawa || (st.ustawa === "inne" ? !INV.laws.includes(m.law.id) : m.law.id === st.ustawa));
+      document.getElementById("inv-tl-note").textContent = st.ustawa && st.ustawa !== "inne" ? INV.notes[st.ustawa] || "" : st.ustawa === "inne" ? "Wybrane zmiany z innych ustaw, istotne dla inwestorów." : `${list.length} zmian w ${invLaws.length} ustawach i wybranych zmianach z innych ustaw.`;
+      const more = !st.all && list.length > 8;
+      swap(tl, (more ? list.slice(0, 8) : list).map((m) => tlItem(m, true).replace('<div class="diff">', m.note ? `<p class="small" style="margin:0 0 6px;color:var(--ink-2)"><b>Dla inwestora:</b> ${esc(m.note)}</p><div class="diff">` : '<div class="diff">')).join("") + (more ? `<li><button type="button" class="btn" id="inv-tl-more">Pokaż wszystkie (${list.length})</button></li>` : "") || `<li class="muted">Brak zmian.</li>`);
+      const mb = document.getElementById("inv-tl-more");
+      if (mb) mb.addEventListener("click", () => { st.all = true; drawTl(); });
+    };
+    bindFilter("inv-tl-f", (c) => { st.ustawa = c; st.all = false; setQuery({ ustawa: st.ustawa, projekty: st.projekty }); drawTl(); });
+    drawTl();
+
+    // projekty w Sejmie
+    let invProcs = null;
+    const drawProj = () => {
+      const el = document.getElementById("inv-proj");
+      if (!invProcs) return;
+      const kind = st.projekty === "podatki" ? "tax" : "core";
+      const list = invProcs.filter((p) => p.scope === kind).sort((a, b) => String(b.changeDate || b.processStartDate).localeCompare(String(a.changeDate || a.processStartDate)));
+      document.getElementById("inv-proj-hint").textContent = kind === "tax" ? "Projekty zmian PIT i CIT – mogą dotyczyć opodatkowania dochodów kapitałowych; sprawdź treść projektu." : "Rynek kapitałowy, fundusze, obligacje, PPK i fundusze emerytalne, kryptoaktywa, nadzór i gwarantowanie depozytów.";
+      document.getElementById("inv-proj-all").href = `#/sejm?zakres=${kind === "tax" ? "podatki" : "inwestor"}`;
+      swap(el, list.length ? `<ul class="feed">${list.slice(0, 7).map((p) => { const stg = p.ELI ? ["Ogłoszony w Dz.U.", "ok"] : p.passed === true ? ["Uchwalony", "ok"] : ["W toku", "pending"]; return `<li><span class="d">${fmtD(p.changeDate || p.processStartDate)}<br><span class="small">druk ${esc(p.number)}</span></span><div><div class="t"><a href="#/sejm/proces/${encodeURIComponent(p.number)}">${esc(p.title)}</a></div><div class="m"><span class="status ${stg[1]}">${stg[0]}</span><span>${esc(initiatorOf(p))}</span>${p.ELI ? `<a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : ""}</div></div></li>`; }).join("")}</ul>` : `<p class="muted">Brak projektów.</p>`);
+    };
+    bindFilter("inv-proj-f", (c) => { st.projekty = c; setQuery({ ustawa: st.ustawa, projekty: st.projekty }); drawProj(); });
+    getJSON(`/sejm/term${TERM}/processes?limit=5000`).then((procs) => {
+      if (!document.getElementById("inv-proj")) return;
+      invProcs = (procs || []).filter((p) => p.documentType === "projekt ustawy" || p.documentType === "projekt uchwały").map((p) => ({ ...p, scope: invScope(p) })).filter((p) => p.scope);
+      const core = invProcs.filter((p) => p.scope === "core");
+      document.getElementById("inv-n-core").textContent = core.length;
+      document.getElementById("inv-n-tax").textContent = invProcs.filter((p) => p.scope === "tax").length;
+      document.getElementById("inv-k-open").textContent = core.filter((p) => p.passed !== true).length;
+      document.getElementById("inv-k-open-sub").textContent = `z ${core.length} projektów w ${TERM}. kadencji`;
+      drawProj();
+    }).catch(() => { const el = document.getElementById("inv-proj"); if (el) el.innerHTML = offlineNote(); document.getElementById("inv-k-open").textContent = "–"; });
+
+    // ostatnie nowelizacje ustaw z zakresu inwestora
+    Promise.all(invLaws.map((l) => lawHistory(l).then((h) => ({ l, h })).catch(() => ({ l, h: [] })))).then(async (rows) => {
+      const el = document.getElementById("inv-amend");
+      if (!el) return;
+      const items = rows.flatMap(({ l, h }) => ((h.find((x) => x.current) || {}).amend || []).map((a) => ({ ...a, law: l })));
+      const yr = items.filter((a) => a.year === THIS_YEAR).length, prev = items.filter((a) => a.year === THIS_YEAR - 1).length;
+      document.getElementById("inv-k-year").textContent = yr;
+      document.getElementById("inv-k-year-sub").textContent = `w ${THIS_YEAR - 1} r.: ${prev}`;
+      // ten sam akt może zmieniać kilka ustaw – grupujemy
+      const by = new Map();
+      items.forEach((a) => { if (!by.has(a.id)) by.set(a.id, { ...a, laws: [] }); by.get(a.id).laws.push(a.law); });
+      const pos = (a) => +(a.id.split("/")[2] || 0);
+      const latest = [...by.values()].sort((a, b) => b.year - a.year || pos(b) - pos(a)).slice(0, 8);
+      el.innerHTML = `<ul class="feed">${latest.map((a) => `<li><span class="d">${a.year}<br><a class="small" href="${eliText(a.id, "pdf")}" target="_blank" rel="noopener">${esc(a.id.replace(/\//g, " "))}</a></span><div><div class="t" data-title="${esc(a.id)}"><span class="muted">…</span></div><div class="m">zmienia: ${a.laws.map((l) => `<a href="#/ustawa/${l.id}">${esc(l.short)}</a>`).join(", ")}</div></div></li>`).join("")}</ul>`;
+      el.querySelectorAll("[data-title]").forEach(async (t) => {
+        try { const a = await getAct(t.dataset.title); t.textContent = a.title || ""; } catch (_) { t.innerHTML = `<a href="${eliPage(t.dataset.title)}" target="_blank" rel="noopener">ELI ↗</a>`; }
+      });
+    });
+  }
+
   /** Katalog ustaw: punkt wejścia do szczegółowego przeglądu wybranej ustawy. */
   function viewLawIndex(opts = {}) {
     const cats = [...byCategory().keys()];
@@ -1026,6 +1153,7 @@
       <div class="stages" id="stages"></div>
       <div class="toolbar">
         <input type="search" id="proc-q" placeholder="Filtruj po tytule lub numerze druku, np. VAT, KSeF, budżet…" aria-label="Filtruj procesy">
+        <select id="proc-scope" aria-label="Zakres"><option value="">Wszystkie finansowe</option><option value="inwestor">Istotne dla inwestora</option><option value="podatki">Podatki dochodowe (dochody kapitałowe)</option></select>
         <select id="proc-cat" aria-label="Obszar"><option value="">Wszystkie obszary</option>${window.PROCESS_CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
         <select id="proc-init" aria-label="Wnioskodawca"><option value="">Wszyscy wnioskodawcy</option>${INITIATORS.map(([, n]) => `<option>${esc(n)}</option>`).join("")}<option>Inny</option></select>
         <select id="proc-status" aria-label="Etap"><option value="">Wszystkie etapy</option><option value="open">W toku</option><option value="passed">Uchwalone</option><option value="published">Ogłoszone w Dz.U.</option></select>
@@ -1043,9 +1171,9 @@
     const stageOf = (p) => (p.ELI ? "published" : p.passed === true ? "passed" : "open");
     const STAGE = { open: ["W toku", "pending"], passed: ["Uchwalony", "ok"], published: ["Ogłoszony w Dz.U.", "ok"] };
     const fin = (Array.isArray(procs) ? procs : [])
-      .map((p) => ({ ...p, cat: cats.find((c) => c.re.test(p.title || "")) }))
+      .map((p) => ({ ...p, cat: cats.find((c) => c.re.test(p.title || "")) || (invScope(p) ? { id: "market", name: "Rynek finansowy i bankowość" } : null) }))
       .filter((p) => p.cat)
-      .map((p) => ({ ...p, stage: stageOf(p), init: initiatorOf(p), type: PROC_TYPES.find((t) => t.test(p)).id }));
+      .map((p) => ({ ...p, stage: stageOf(p), init: initiatorOf(p), type: PROC_TYPES.find((t) => t.test(p)).id, scope: invScope(p) }));
     const typeEl = document.getElementById("proc-type");
     const stagesEl = document.getElementById("stages");
     const drawTypes = () => {
@@ -1060,14 +1188,15 @@
     // stan filtrów z adresu
     const setVal = (id, v) => { const el = document.getElementById(id); if (v && [...el.options || []].some((o) => (o.value || o.textContent) === v)) el.value = v; };
     if (opts.q) document.getElementById("proc-q").value = opts.q;
-    setVal("proc-cat", opts.obszar); setVal("proc-init", opts.wnioskodawca); setVal("proc-status", opts.etap); setVal("proc-sort", opts.sort);
+    setVal("proc-cat", opts.obszar); setVal("proc-scope", opts.zakres); setVal("proc-init", opts.wnioskodawca); setVal("proc-status", opts.etap); setVal("proc-sort", opts.sort);
     const render = () => {
       const q = document.getElementById("proc-q").value.trim().toLowerCase();
       const sort = document.getElementById("proc-sort").value;
       const cat = document.getElementById("proc-cat").value;
       const ini = document.getElementById("proc-init").value;
       const st = document.getElementById("proc-status").value;
-      setQuery({ typ: typ === "ust" ? "" : typ, q: document.getElementById("proc-q").value.trim(), obszar: cat, wnioskodawca: ini, etap: st, sort: sort === "start" ? "" : sort });
+      const scope = document.getElementById("proc-scope").value;
+      setQuery({ zakres: scope, typ: typ === "ust" ? "" : typ, q: document.getElementById("proc-q").value.trim(), obszar: cat, wnioskodawca: ini, etap: st, sort: sort === "start" ? "" : sort });
       stagesEl.querySelectorAll(".stage").forEach((b) => b.classList.toggle("on", b.dataset.v === st));
       const pool = fin.filter((p) => p.type === typ);
       const key = (p) => String(sort === "start" ? p.processStartDate || p.documentDate : p.changeDate || p.processStartDate);
@@ -1075,6 +1204,7 @@
         .filter((p) => !q || (p.title || "").toLowerCase().includes(q) || String(p.number).includes(q))
         .filter((p) => !cat || p.cat.id === cat)
         .filter((p) => !ini || p.init === ini)
+        .filter((p) => !scope || (scope === "inwestor" ? p.scope === "core" : p.scope === "tax"))
         .filter((p) => !st || p.stage === st)
         .sort((a, b) => key(b).localeCompare(key(a)));
       document.getElementById("proc-count").textContent = `${list.length} z ${pool.length} (${PROC_TYPES.find((x) => x.id === typ).name.toLowerCase()} w obszarze finansów; łącznie ${procs.length} procesów w kadencji)${list.length > 150 ? " · pokazano 150 – zawęź filtry" : ""}`;
@@ -1116,7 +1246,7 @@
     document.getElementById("procs").addEventListener("pointerover", warm);
     document.getElementById("procs").addEventListener("focusin", warm);
     document.getElementById("proc-q").addEventListener("input", render);
-    ["proc-sort", "proc-cat", "proc-init", "proc-status"].forEach((id) => document.getElementById(id).addEventListener("change", render));
+    ["proc-sort", "proc-cat", "proc-init", "proc-status", "proc-scope"].forEach((id) => document.getElementById(id).addEventListener("change", render));
     drawTypes();
     render();
   }
@@ -1543,6 +1673,7 @@
     if (section === "ustawa" && param) { active = "laws"; viewLaw(param); }
     else if (section === "ustawa" || section === "ustawy") { active = "laws"; viewLawIndex(opts); }
     else if (section === "slownik") { active = "glossary"; viewGlossary(param, sub, arg, opts); }
+    else if (section === "inwestor") { active = "investor"; viewInvestor(opts); }
     else if (section === "sejm") { active = "sejm"; if (param === "proces" && sub) viewProcess(sub); else viewSejm(opts); }
     else if (section === "szukaj") { active = "search"; viewSearch(); }
     else if (section === "metodologia") { history.replaceState(null, "", "#/"); viewOverview({}); } // dawny adres – metodologia jest w README na GitHubie

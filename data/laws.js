@@ -486,3 +486,42 @@ window.PROCESS_CATEGORIES = [
   { id: "market", name: "Rynek finansowy i bankowość", re: /bank|kredyt|instrumentami finansowymi|instrumentów finansowych|giełd|rynku kapitałow|obligacj|funduszach inwestycyjnych|kontach inwestycyjnych|usługach płatniczych|płatnicz|kryptoaktyw|walut|Komisji Nadzoru|nadzorze nad rynkiem|ubezpiecze|emerytaln|kapitałow|praniu pieniędzy|rachunkowo|biegłych rewident|Stabilności Finansowej|makroostrożnościow/i },
   { id: "other", name: "Inne finansowe", re: /finans|opłat/i }
 ];
+
+// Perspektywa inwestora: które ustawy, zmiany i projekty są istotne dla inwestora.
+// Zakres: rynek kapitałowy, fundusze i oszczędzanie emerytalne, opodatkowanie
+// dochodów kapitałowych, nadzór i ochrona inwestorów. Zasady obowiązujące dziś
+// odsyłają do konkretnych artykułów (sprawdzonych w tekstach ujednoliconych).
+window.INVESTOR = {
+  laws: ["oif", "oferta", "nrk", "fi", "oblig", "knf", "ppk"],
+  // kamienie milowe z innych ustaw, istotne dla inwestora (id ustawy → daty)
+  related: { cit: ["2021-01-01"], bank: ["2016-10-09"] },
+  notes: {
+    oif: "Zasady działania domów maklerskich, giełdy i innych systemów obrotu, ochrona klienta (MiFID II) i zakaz nadużyć na rynku – czyli to, jak i gdzie inwestor kupuje instrumenty finansowe.",
+    oferta: "Obowiązki informacyjne spółek publicznych, progi zawiadomień o znacznych pakietach akcji i wezwania – ochrona akcjonariuszy mniejszościowych przy przejęciach i wycofaniu z giełdy.",
+    nrk: "Uprawnienia Komisji Nadzoru Finansowego do kontroli i sankcji na rynku kapitałowym.",
+    fi: "Zasady działania funduszy inwestycyjnych (FIO, SFIO, FIZ, ASI) i towarzystw, a od 1 stycznia 2027 r. – osobistych kont inwestycyjnych (OKI).",
+    oblig: "Prawa obligatariuszy: warunki emisji, zgromadzenie obligatariuszy, rodzaje obligacji; obligacje istnieją wyłącznie jako zapisy w depozycie.",
+    knf: "Zintegrowany nadzór nad bankami, rynkiem kapitałowym, ubezpieczeniami i rynkiem emerytalnym.",
+    ppk: "Długoterminowe oszczędzanie na emeryturę z wpłatami pracodawcy i dopłatami państwa.",
+    "cit@2021-01-01": "Przy estońskim CIT zysk spółki jest opodatkowany dopiero przy wypłacie – ma to znaczenie dla wspólników i polityki dywidendowej.",
+    "bank@2016-10-09": "W przymusowej restrukturyzacji banku (bail-in) straty mogą ponieść akcjonariusze i wierzyciele banku, w tym posiadacze jego obligacji.",
+  },
+  // zasady obowiązujące dziś (ustawa, artykuł, treść w skrócie)
+  rules: [
+    { area: "Podatki", law: "pit", art: "30a", ref: "art. 30a ust. 1", text: "19% zryczałtowanego podatku od odsetek (m.in. z lokat i obligacji), dyskonta od papierów wartościowych oraz dywidend." },
+    { area: "Podatki", law: "pit", art: "30b", ref: "art. 30b ust. 1", text: "19% podatku od dochodu ze zbycia papierów wartościowych i instrumentów pochodnych, udziałów (akcji) oraz z umorzenia tytułów uczestnictwa w funduszach kapitałowych." },
+    { area: "Podatki", law: "pit", art: "30b", ref: "art. 30b ust. 1a", text: "19% podatku od dochodu z odpłatnego zbycia walut wirtualnych." },
+    { area: "Podatki", law: "cit", art: "22", ref: "art. 22 ust. 1", text: "19% podatku od dywidend i innych przychodów z udziału w zyskach osób prawnych (podatnicy CIT)." },
+    { area: "Spółki publiczne", law: "oferta", art: "69", ref: "art. 69", text: "Obowiązek zawiadomienia KNF i spółki o osiągnięciu lub przekroczeniu progów 5, 10, 15, 20, 25, 33, 33⅓, 50, 75 i 90% głosów." },
+    { area: "Spółki publiczne", law: "oferta", art: "73", ref: "art. 73", text: "Po przekroczeniu 50% głosów – wezwanie na wszystkie pozostałe akcje w ciągu 3 miesięcy." },
+    { area: "Obligacje", law: "oblig", art: "8", ref: "art. 8", text: "Obligacje nie mogą mieć formy dokumentu – podlegają rejestracji w depozycie papierów wartościowych." },
+    { area: "Fundusze", law: "fi", art: "14", ref: "art. 14", text: "Fundusz tworzy wyłącznie TFI – jako fundusz otwarty (FIO), specjalistyczny otwarty (SFIO) albo zamknięty (FIZ)." },
+    { area: "PPK", law: "ppk", art: "27", ref: "art. 26–27", text: "Wpłata podstawowa: 2% wynagrodzenia od uczestnika i 1,5% od pracodawcy." },
+    { area: "PPK", law: "ppk", art: "31", ref: "art. 31–32", text: "Dopłaty państwa: wpłata powitalna 250 zł i dopłata roczna 240 zł." },
+    { area: "Nadzór", law: "nrk", art: "47a", ref: "art. 47a", text: "KNF może nałożyć karę do 20 mln zł za uniemożliwianie lub utrudnianie kontroli." },
+  ],
+  // projekty w Sejmie: bezpośrednio dotyczące inwestorów
+  coreRe: /fundusz\w* inwestycyjn|kont\w* inwestycyjn|firm\w* inwestycyjn|usług\w* inwestycyjn|instrument\w* finansow|obroci\w* instrument|ofercie publicznej|ofert\w* publiczn|spółk\w* publiczn|giełd|rynk\w* kapitałow|obligacj|kont\w* inwestycyjn|pracownicz\w* plan\w* kapitałow|\bPPK\b|fundusz\w* emerytaln|kont\w* emerytaln|zabezpieczeni\w* emerytaln|program\w* emerytaln|kryptoaktyw|walut\w* wirtualn|dywidend|zysk\w* kapitałow|papier\w* wartościow|nadzor\w* nad rynkiem|Komisji Nadzoru Finansowego|Bankowym Funduszu Gwarancyjnym|gwarantowani\w* depozyt|listach zastawnych|finansowaniu społecznościowym|akcjonariusz/i,
+  // projekty zmian podatków dochodowych – mogą wpływać na dochody kapitałowe
+  taxRe: /podatku dochodowym od osób fizycznych|podatku dochodowym od osób prawnych|zryczałtowanym podatku dochodowym/i,
+};
