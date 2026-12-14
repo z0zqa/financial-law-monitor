@@ -644,7 +644,7 @@
 
   // ---------- prawo UE ----------
   let euData = null;
-  const loadEU = () => (euData = euData || fetch("data/eu.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  const loadEU = () => (euData = euData || fetch("data/eu.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch((e) => { euData = null; throw e; })); // po błędzie kolejne wejście próbuje ponownie
   const eurlex = (celex) => `https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:${encodeURIComponent(celex)}`;
   const eurlexProc = (proc) => { const m = /(\d{4})\/(\d{4})/.exec(proc || ""); return m ? `https://eur-lex.europa.eu/procedure/PL/${m[1]}_${+m[2]}` : ""; };
   const lawShort = (id) => (LAWS.find((l) => l.id === id) || {}).short || id;
@@ -675,7 +675,7 @@
   function euSteps(p) {
     const r = reached(p);
     const lastIdx = Math.max(...EU_PHASES.map(([k], i) => (r.has(k) ? i : -1)));
-    return `<ol class="eu-steps" aria-label="Etapy procedury">${EU_PHASES.map(([k, n], i) => `<li class="${r.has(k) || i < lastIdx ? "done" : ""}${i === lastIdx && p.status === "pending" ? " now" : ""}">${n}</li>`).join("")}</ol>`;
+    return `<ol class="eu-steps" aria-label="Etapy procedury UE">${EU_PHASES.map(([k, n], i) => { const done = r.has(k) || i < lastIdx, now = i === lastIdx && p.status === "pending"; return `<li class="${done ? "done" : ""}${now ? " now" : ""}"${now ? ' aria-current="step"' : ""}><span class="lbl">${n}</span><span class="sr-only">${now ? " – obecny etap" : done ? " – zakończony" : " – przed nami"}</span></li>`; }).join("")}</ol>`;
   }
   function propItem(p, withSteps) {
     const le = lastEvent(p);
@@ -768,7 +768,7 @@
         const list = eu.acts.filter((a) => (!st.ustawa || a.laws[st.ustawa]) && (!q || fold(`${a.short} ${a.title} ${a.celex}`).includes(q)))
           .sort((a, b) => (st.ustawa ? b.laws[st.ustawa] - a.laws[st.ustawa] : 0) || b.pl.length - a.pl.length);
         document.getElementById("eu-acts-n").textContent = `${list.length} z ${eu.acts.length}`;
-        const rows = showAll ? list : list.slice(0, 25);
+        const rows = showAll ? list : list.slice(0, matchMedia("(max-width: 760px)").matches ? 10 : 25);
         swap(listEl, list.length ? `<table class="rtable eu-table"><thead><tr><th>Akt UE</th><th>Zmieniane ustawy</th><th class="r">Wdrożenia w PL</th><th class="r">Zmiany w UE</th></tr></thead><tbody>
           ${rows.map((a) => { const am = a.amendedBy || []; const lastPl = a.pl[a.pl.length - 1]; return `<tr>
             <td class="t"><button type="button" class="linkish" data-eu="${esc(a.celex)}" aria-expanded="false">${esc(euName(a))}</button><span class="sub">${a.type} ${esc(a.celex.slice(1, 5))}/${esc(String(+a.celex.slice(6)))} · <a href="${eurlex(a.celex)}" target="_blank" rel="noopener">EUR-Lex ↗</a>${a.inForce === false ? ` · <span class="status off">nie obowiązuje</span>` : ""}${a.short ? `<br>${esc(trunc(euTitle(a.title), 140))}` : ""}</span></td>

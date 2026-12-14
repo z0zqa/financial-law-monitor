@@ -571,6 +571,10 @@ a.chip:hover { border-color: var(--navy-2); color: var(--navy); background: var(
     display: inline-block; padding: 12px 0; margin: -12px 0; }
   td a { padding: 12px 4px; margin: -12px -4px; }
   .mon .btn { padding: 0 12px; }
+  /* Dla inwestora i Prawo UE: odnośniki w metryce wpisów, terminy, słupki */
+  .feed .m a, .feed .x a, .next-item .why a, .side-sec p a, .linkish { display: inline-block; padding: 12px 6px; margin: -12px -6px; }
+  .eu-bars li { min-height: 44px; padding: 0; }
+  .eu-bars a { display: flex; align-items: center; min-height: 44px; }
 }
 
 /* tryb wysokiego kontrastu */
@@ -634,4 +638,16 @@ a.chip:hover { border-color: var(--navy-2); color: var(--navy); background: var(
   .eu-detail { grid-template-columns: 1fr; gap: 6px; }
   .eu-steps li { min-width: 30%; }
   .eu-bars li { grid-template-columns: 1fr 1.4fr 64px; }
+}
+
+/* naciśnięcie: natychmiastowa odpowiedź także na nowych elementach */
+.linkish:active, .eu-bars a:active, .feed .m a:active { opacity: .6; transition: opacity 60ms ease-out; }
+.eu-bars li:has(a:active) .bar i { filter: brightness(1.35); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* etapy procedury UE na telefonie: jeden pasek z sześciu odcinków, podpisany tylko bieżący etap */
+@media (max-width: 760px) {
+  .eu-steps { flex-wrap: nowrap; gap: 3px; }
+  .eu-steps li { min-width: 0; padding-top: 0; }
+  .eu-steps li:not(.now) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .eu-steps li.now { padding-top: 6px; white-space: nowrap; flex: 0 0 auto; }
 }
