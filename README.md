@@ -6,13 +6,13 @@
 
 A static website that tracks how Polish financial law has evolved: public finance, taxation, the financial market and the capital market. It shows each act from its original wording through every amendment to the version in force today. It uses official data from the [Polish Sejm API](https://api.sejm.gov.pl) (ELI / ISAP) together with an editorial layer that explains what actually changed. The interface is in Polish.
 
-![A tour of the app: the overview dashboard with legislative activity by area, an act page with its change history, a search across all acts, an article of the Public Finance Act, the Sejm monitoring table and the interactive timeline of a bill](docs/tour.gif)
+![A tour of the app: the overview dashboard with legislative activity by area, an act page with its change history, the investor view, a search across all acts, an article of the Public Finance Act, the Sejm monitoring table and the interactive timeline of a bill](docs/tour.gif)
 
 | Overview: legislative activity by area | Act catalogue |
 | --- | --- |
 | ![Overview dashboard with a stacked chart of amending acts per year by area](docs/activity.png) | ![Catalogue of 15 acts with area filter, amendment counts, activity sparklines, latest amending act and status](docs/catalog.png) |
-| **Act page: change history, before → after** | |
-| ![Act page for the Public Offering Act with a two-column research layout and a timeline of reforms](docs/act-history.png) | |
+| **Act page: change history, before → after** | **For investors** |
+| ![Act page for the Public Offering Act with a two-column research layout and a timeline of reforms](docs/act-history.png) | ![Investor view with KPIs, Sejm drafts relevant to investors, upcoming changes and the tax rates on capital income in force](docs/investor.png) |
 | **Search across all acts** | **Statutory text with cross-references** |
 | ![Search results for "limit długu gminy" grouped by act into concepts, statutory definitions and provisions](docs/search.png) | ![Article 243 of the Public Finance Act in a reading layout with navigation and cross-references](docs/article.png) |
 | **Concept with provision and literature** | **Sejm monitoring: bill and resolution drafts** |
@@ -35,6 +35,12 @@ A static website that tracks how Polish financial law has evolved: public financ
   - 85 key concepts explained in plain language, each shown with the exact wording of the provision it comes from;
   - search across all acts at once, which understands Polish inflection and simple synonyms (e.g. "municipality" → "local government unit");
   - an article viewer with clickable "art. N" cross-references.
+- **For investors** (*Dla inwestora*): only the changes that matter to an investor – capital market, funds, PPK and retirement savings, taxation of capital income, supervision and investor protection:
+  - Sejm drafts that directly concern investors, plus income-tax drafts to check for their effect on capital income;
+  - what is coming next (e.g. personal investment accounts, OKI, from 1 January 2027) and the tax rates in force;
+  - key rules in force today, each linked to the exact provision;
+  - a before → after timeline of reforms with an act filter, and the latest amending acts fetched live.
+  The Sejm view has a matching "relevant to investors" scope filter. Legal information, not investment advice.
 - **Literature:** academic and educational textbooks linked to concepts and acts, with verbatim quotes, page-level citations and links to the original PDF.
 - **Sejm** (*Prace w Sejmie*): finance-related bill drafts and resolution drafts of the 10th term (the same data as the Sejm's "submitted drafts" lists), with:
   - initiator, area and stage filters (in progress / passed / published), kept in the URL;

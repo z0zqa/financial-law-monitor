@@ -6,13 +6,13 @@ Statyczna strona analizująca zmiany w polskim prawie finansowym (finanse public
 
 **Strona:** https://z0zqa.github.io/sejm/
 
-![Przegląd aplikacji: pulpit z aktywnością legislacyjną według obszarów, strona ustawy z historią zmian, wyszukiwanie we wszystkich ustawach, artykuł ustawy o finansach publicznych, monitoring prac Sejmu i interaktywna oś czasu projektu](docs/tour.gif)
+![Przegląd aplikacji: pulpit z aktywnością legislacyjną według obszarów, strona ustawy z historią zmian, widok dla inwestora, wyszukiwanie we wszystkich ustawach, artykuł ustawy o finansach publicznych, monitoring prac Sejmu i interaktywna oś czasu projektu](docs/tour.gif)
 
 | Przegląd: aktywność legislacyjna według obszarów | Katalog ustaw |
 | --- | --- |
 | ![Pulpit z wykresem aktów zmieniających rocznie według obszarów](docs/activity.png) | ![Katalog 15 ustaw z filtrem obszaru, liczbą nowelizacji, aktywnością, ostatnim aktem zmieniającym i statusem](docs/catalog.png) |
-| **Strona ustawy: historia zmian „było → jest”** | |
-| ![Strona ustawy o ofercie publicznej w układzie badawczym z osią reform](docs/act-history.png) | |
+| **Strona ustawy: historia zmian „było → jest”** | **Dla inwestora** |
+| ![Strona ustawy o ofercie publicznej w układzie badawczym z osią reform](docs/act-history.png) | ![Widok dla inwestora: wskaźniki, projekty w Sejmie istotne dla inwestorów, nadchodzące zmiany i obowiązujące stawki podatku od dochodów kapitałowych](docs/investor.png) |
 | **Wyszukiwanie we wszystkich ustawach** | **Tekst przepisu z odesłaniami** |
 | ![Wyniki dla „limit długu gminy” pogrupowane według ustawy na pojęcia, definicje i przepisy](docs/search.png) | ![Art. 243 ustawy o finansach publicznych w układzie do lektury](docs/article.png) |
 | **Pojęcie z przepisem i literaturą** | **Prace w Sejmie: projekty ustaw i uchwał** |
@@ -24,6 +24,7 @@ Statyczna strona analizująca zmiany w polskim prawie finansowym (finanse public
 ## Co pokazuje
 - **Przegląd** – mapa intensywności nowelizacji (ustawy × lata) i oś czasu kluczowych reform.
 - **Ustawy** – katalog wszystkich ustaw (wyszukiwanie, filtr obszaru, sortowanie według liczby nowelizacji lub ostatniej zmiany, wykres aktywności), z którego otwiera się pełny przegląd ustawy: genealogia (poprzednie ustawy), stan pierwotny, wykres liczby aktów zmieniających w latach z zaznaczonymi reformami, kamienie milowe w układzie „było → jest”, podsumowanie najważniejszych zmian, lista aktów zmieniających i tekstów jednolitych.
+- **Dla inwestora** – tylko zmiany istotne z perspektywy inwestora (rynek kapitałowy, fundusze, PPK i oszczędzanie emerytalne, opodatkowanie dochodów kapitałowych, nadzór i ochrona inwestorów): projekty w Sejmie bezpośrednio dotyczące inwestorów oraz projekty zmian PIT/CIT do weryfikacji, nadchodzące zmiany (np. OKI od 1.01.2027), obowiązujące stawki i zasady z odnośnikami do przepisów, oś reform „było → jest” z filtrem ustawy i ostatnie nowelizacje pobierane na żywo. W Pracach w Sejmie dostępny jest filtr zakresu „Istotne dla inwestora”. Informacje prawne, nie porada inwestycyjna.
 - **Prace w Sejmie** – bieżące procesy legislacyjne 10. kadencji dotyczące finansów.
 - **Obszary:** finanse publiczne, podatki, rynek finansowy i **rynek kapitałowy** (obrót instrumentami finansowymi, oferta publiczna i spółki publiczne, nadzór nad rynkiem kapitałowym, fundusze inwestycyjne i AFI, obligacje) – łącznie 15 ustaw.
 - **Przepisy i pojęcia** (dawniej „Słownik”) – baza wiedzy z aktualnych tekstów ujednoliconych 15 ustaw: ok. 4,9 tys. artykułów, ok. 1 tys. definicji ustawowych, 85 objaśnionych pojęć (finanse publiczne i rynek kapitałowy); wyszukiwanie we wszystkich ustawach naraz (odmiana wyrazów, synonimy), przeglądarka artykułów z klikalnymi odesłaniami „art. N”.
