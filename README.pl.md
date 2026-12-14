@@ -17,6 +17,8 @@ Statyczna strona analizująca zmiany w polskim prawie finansowym (finanse public
 | ![Wyniki dla „limit długu gminy” pogrupowane według ustawy na pojęcia, definicje i przepisy](docs/search.png) | ![Art. 243 ustawy o finansach publicznych w układzie do lektury](docs/article.png) |
 | **Pojęcie z przepisem i literaturą** | **Prace w Sejmie: projekty ustaw i uchwał** |
 | ![Strona pojęcia „indywidualny wskaźnik zadłużenia” z brzmieniem przepisu i cytatem z literatury](docs/concept.png) | ![Tabela monitoringu projektów z etapami, wnioskodawcą i filtrami](docs/sejm.png) |
+| **Prawo UE a polskie prawo finansowe** | **Wniosek UE w procedurze** |
+| ![Widok Prawo UE: udział nowelizacji wykonujących prawo UE, wnioski Komisji w toku z etapem procedury i terminy transpozycji](docs/eu.png) | ![Dyrektywa o ochronie inwestorów detalicznych: etap procedury UE i zdarzenia od wniosku Komisji do przyjęcia](docs/eu-proposal.png) |
 | **Oś czasu procesu legislacyjnego** | **Na telefonie** |
 | ![Interaktywna oś czasu druku 3293: fazy, daty, weto Prezydenta i szczegóły zdarzeń z głosowaniami](docs/process-timeline.png) | <img src="docs/phone-timeline.png" alt="Oś czasu procesu jako lista pionowa na telefonie" width="300"> |
 
@@ -25,6 +27,7 @@ Statyczna strona analizująca zmiany w polskim prawie finansowym (finanse public
 - **Przegląd** – mapa intensywności nowelizacji (ustawy × lata) i oś czasu kluczowych reform.
 - **Ustawy** – katalog wszystkich ustaw (wyszukiwanie, filtr obszaru, sortowanie według liczby nowelizacji lub ostatniej zmiany, wykres aktywności), z którego otwiera się pełny przegląd ustawy: genealogia (poprzednie ustawy), stan pierwotny, wykres liczby aktów zmieniających w latach z zaznaczonymi reformami, kamienie milowe w układzie „było → jest”, podsumowanie najważniejszych zmian, lista aktów zmieniających i tekstów jednolitych.
 - **Dla inwestora** – tylko zmiany istotne z perspektywy inwestora (rynek kapitałowy, fundusze, PPK i oszczędzanie emerytalne, opodatkowanie dochodów kapitałowych, nadzór i ochrona inwestorów): projekty w Sejmie bezpośrednio dotyczące inwestorów oraz projekty zmian PIT/CIT do weryfikacji, nadchodzące zmiany (np. OKI od 1.01.2027), obowiązujące stawki i zasady z odnośnikami do przepisów, oś reform „było → jest” z filtrem ustawy i ostatnie nowelizacje pobierane na żywo. W Pracach w Sejmie dostępny jest filtr zakresu „Istotne dla inwestora”. Informacje prawne, nie porada inwestycyjna.
+- **Prawo UE** – które dyrektywy i rozporządzenia UE stoją za zmianami 15 ustaw i co nadchodzi z Brukseli: udział nowelizacji od 2004 r. wykonujących prawo UE (łącznie 48%, osobno dla każdej ustawy); ponad 300 aktów UE (MiFID II, MAR, CRR/CRD, BRRD, UCITS, AIFMD, DORA, MiCA, dyrektywa VAT, DAC, ATAD, Filar 2…) z polskimi aktami, które je wdrażały, i ich późniejszymi zmianami w UE; wnioski Komisji w toku (DG FISMA – rynek finansowy, DG TAXUD – podatki) z etapem procedury, zmienianymi aktami UE i ustawami, które mogą się zmienić – każdy z własną osią czasu; nadchodzące terminy transpozycji, projekty w Sejmie oznaczone jako wykonujące prawo UE (na żywo) oraz ramka „Źródła w prawie UE” na stronie każdej ustawy.
 - **Prace w Sejmie** – bieżące procesy legislacyjne 10. kadencji dotyczące finansów.
 - **Obszary:** finanse publiczne, podatki, rynek finansowy i **rynek kapitałowy** (obrót instrumentami finansowymi, oferta publiczna i spółki publiczne, nadzór nad rynkiem kapitałowym, fundusze inwestycyjne i AFI, obligacje) – łącznie 15 ustaw.
 - **Przepisy i pojęcia** (dawniej „Słownik”) – baza wiedzy z aktualnych tekstów ujednoliconych 15 ustaw: ok. 4,9 tys. artykułów, ok. 1 tys. definicji ustawowych, 85 objaśnionych pojęć (finanse publiczne i rynek kapitałowy); wyszukiwanie we wszystkich ustawach naraz (odmiana wyrazów, synonimy), przeglądarka artykułów z klikalnymi odesłaniami „art. N”.
@@ -41,6 +44,10 @@ Kopia danych offline (opcjonalnie, Node 18+): `NODE_USE_ENV_PROXY=1 node scripts
 Odświeżenie bazy wiedzy (pobiera aktualny tekst ujednolicony z API; wymaga `pdftotext`):
 ```bash
 python3 scripts/build_glossary.py ufp "Ustawa o finansach publicznych" DU/2009/1240
+```
+Warstwa prawa UE (`data/eu.json`) z API Sejmu (akty UE wskazane przy nowelizacjach) i CELLAR – bazy Urzędu Publikacji UE, z której korzysta EUR-Lex (SPARQL, publications.europa.eu). CELLAR nie wysyła nagłówków CORS, więc dane pobiera skrypt; odpowiedzi API Sejmu są buforowane w `data/eu-src/`:
+```bash
+python3 scripts/build_eu.py
 ```
 Literatura (strony, skorowidz/słownik, cytaty weryfikowane z tekstem):
 ```bash

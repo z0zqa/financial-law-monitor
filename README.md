@@ -17,6 +17,8 @@ A static website that tracks how Polish financial law has evolved: public financ
 | ![Search results for "limit długu gminy" grouped by act into concepts, statutory definitions and provisions](docs/search.png) | ![Article 243 of the Public Finance Act in a reading layout with navigation and cross-references](docs/article.png) |
 | **Concept with provision and literature** | **Sejm monitoring: bill and resolution drafts** |
 | ![Concept page explaining the individual debt ratio, with the statutory text and a verified quotation from the literature](docs/concept.png) | ![Monitoring table of finance-related bills with stage counters, initiator and filters](docs/sejm.png) |
+| **EU law behind Polish financial law** | **An EU proposal through the procedure** |
+| ![EU law view: share of amendments implementing EU law, Commission proposals in progress with their procedure stage, and upcoming transposition deadlines](docs/eu.png) | ![Retail investment strategy directive: stage of the EU procedure and dated events from the Commission proposal to adoption](docs/eu-proposal.png) |
 | **Legislative timeline of a bill** | **On a phone** |
 | ![Interactive timeline of bill 3293: phases, dated milestones, a presidential veto and the full event detail with votes](docs/process-timeline.png) | <img src="docs/phone-timeline.png" alt="The legislative timeline as a vertical list on a phone" width="300"> |
 
@@ -41,6 +43,11 @@ A static website that tracks how Polish financial law has evolved: public financ
   - key rules in force today, each linked to the exact provision;
   - a before → after timeline of reforms with an act filter, and the latest amending acts fetched live.
   The Sejm view has a matching "relevant to investors" scope filter. Legal information, not investment advice.
+- **EU law** (*Prawo UE*): which EU directives and regulations stand behind changes to the 15 acts, and what is coming from Brussels:
+  - the share of amending acts since 2004 that implement EU law, overall and per act (48% across the 15 acts);
+  - 300+ EU acts (MiFID II, MAR, CRR/CRD, BRRD, UCITS, AIFMD, DORA, MiCA, the VAT directive, DAC, ATAD, Pillar 2…) with the Polish acts that implemented them and their own later amendments in the EU;
+  - Commission proposals in progress (DG FISMA – financial markets, DG TAXUD – tax) with their stage in the EU procedure, the EU acts they amend and the Polish acts likely to change; each proposal has its own timeline;
+  - upcoming transposition deadlines, Sejm bills flagged as implementing EU law (live), and an "EU law sources" box on every act page.
 - **Literature:** academic and educational textbooks linked to concepts and acts, with verbatim quotes, page-level citations and links to the original PDF.
 - **Sejm** (*Prace w Sejmie*): finance-related bill drafts and resolution drafts of the 10th term (the same data as the Sejm's "submitted drafts" lists), with:
   - initiator, area and stage filters (in progress / passed / published), kept in the URL;
@@ -94,6 +101,12 @@ Rebuild the knowledge base for an act from its current consolidated text. This n
 
 ```bash
 python3 scripts/build_glossary.py ufp "Ustawa o finansach publicznych" DU/2009/1240
+```
+
+Rebuild the EU law layer (`data/eu.json`) from the Sejm API (EU acts listed for each amending act) and CELLAR, the Publications Office database behind EUR-Lex (SPARQL endpoint at publications.europa.eu). CELLAR sends no CORS headers, so this runs at build time; Sejm API responses are cached in `data/eu-src/`:
+
+```bash
+python3 scripts/build_eu.py
 ```
 
 Rebuild a literature source:

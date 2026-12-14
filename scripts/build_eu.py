@@ -71,7 +71,15 @@ SHORT = {
     "32024R2809": "Listing Act", "32024L2810": "Akcje z wieloma głosami", "32024L0927": "AIFMD II", "32024R0791": "MiFIR (2024)",
     "32024L0790": "MiFID II (2024)", "32022R0858": "Pilotażowy system DLT", "32019L1160": "Transgraniczna dystrybucja funduszy",
     "32019R1156": "Transgraniczna dystrybucja funduszy (rozp.)", "32020L1504": "Crowdfunding (zmiana MiFID II)",
-    "32022L2381": "Równowaga płci w zarządach spółek giełdowych", "32024R1624": "AMLR", "32024L1640": "AMLD VI",
+    "32022L2381": "Równowaga płci w zarządach spółek giełdowych", "32010R1093": "Rozporządzenie o EUNB (EBA)",
+    "32010R1095": "Rozporządzenie o ESMA", "32010R1094": "Rozporządzenie o EIOPA", "32009R1060": "CRA (agencje ratingowe)",
+    "32012R0236": "Krótka sprzedaż (short selling)", "32009L0138": "Solvency II", "32001R2157": "Statut spółki europejskiej (SE)",
+    "32003L0006": "MAD (2003)", "31993L0006": "CAD (adekwatność kapitałowa, 1993)", "32002L0087": "FICOD (konglomeraty finansowe)",
+    "32006L0048": "CRD (2006)", "32006L0049": "CAD (2006)", "32014R0537": "Badanie jednostek interesu publicznego",
+    "32015R0035": "Solvency II (rozp. delegowane)", "31990L0435": "Dyrektywa o spółkach dominujących i zależnych (1990)",
+    "31998L0026": "SFD (ostateczność rozrachunku)", "32001L0034": "Dyrektywa o dopuszczeniu do notowań (2001)",
+    "32010R0904": "Współpraca administracyjna w VAT", "32004L0039": "MiFID I", "32006L0073": "MiFID I (wykonawcza)",
+    "32007L0064": "PSD (2007)", "32009L0044": "Ostateczność rozrachunku (zmiana)", "32010L0078": "Omnibus I", "32024R1624": "AMLR", "32024L1640": "AMLD VI",
 }
 
 # Kody dziedzin EUR-Lex (katalog obowiązującego prawa UE), które uznajemy za prawo finansowe.
@@ -79,6 +87,14 @@ FIN_DOMAINS = ("0620", "09", "10", "1710", "0160", "1130")
 
 # Typy zdarzeń procedury (CELLAR) → etykieta i faza.
 EVENTS = [
+    (r"^APR_R1_byCONSIL|^ADP_FRM_byCONSIL|^APR_R2_POS_CONSIL_byEP", "Ostateczne przyjęcie aktu", "adopted"),
+    (r"^ADP_APPRGEN_byCONSIL", "Rada UE: podejście ogólne", "council"),
+    (r"^ADP_R1_POS_byCONSIL", "Rada UE: stanowisko w pierwszym czytaniu", "council"),
+    (r"^ADP_R1_POS_byEP", "Parlament Europejski: stanowisko w pierwszym czytaniu", "ep"),
+    (r"^REP_R\d_byEP_CMT|^OPI_R\d_byEP_CMT", "Sprawozdanie komisji Parlamentu Europejskiego", "ep"),
+    (r"AMEND.*EP", "Poprawki w Parlamencie Europejskim", "ep"),
+    (r"^DEBATE_byEP|^DEC_byEP|^RJ_CMTDEC_NGTINST", "Parlament Europejski: debata i decyzje", "ep"),
+    (r"^ADP_CCPOSR1CONSIL_byCOM|^ANN_POSR1CONSIL_byEP", "Przekazanie / skierowanie", "other"),
     (r"^ADP_PROPLEG_byCOM|^ADP_byCOM", "Wniosek Komisji Europejskiej", "com"),
     (r"WITHDRAW", "Wycofanie wniosku przez Komisję", "end"),
     (r"^OPI_byEESC", "Opinia Europejskiego Komitetu Ekonomiczno-Społecznego", "opinion"),
@@ -240,7 +256,7 @@ def proposals():
 SELECT DISTINCT ?w ?celex ?date ?svc ?rt ?com ?title WHERE {{
   ?w cdm:resource_legal_type "PC"^^xsd:string ; cdm:resource_legal_service_responsible ?svc ;
      cdm:work_has_resource-type ?rt ; cdm:work_date_document ?date ; cdm:resource_legal_id_celex ?celex .
-  FILTER(STR(?svc) IN ("FISMA", "TAXUD", "ECFIN"))
+  FILTER(STR(?svc) IN ("FISMA", "TAXUD"))
   FILTER(STRENDS(STR(?rt), "PROP_DIR") || STRENDS(STR(?rt), "PROP_REG"))
   FILTER(?date >= "{PROPOSALS_SINCE}"^^xsd:date)
   OPTIONAL {{ ?w cdm:work_id_document ?com . FILTER(STRSTARTS(STR(?com), "immc:")) }}
@@ -282,14 +298,15 @@ SELECT DISTINCT ?celex ?type ?date WHERE {{
   ?ev cdm:event_legal_part_of_dossier ?d ; cdm:event_legal_type ?type ; cdm:event_legal_date ?date .
 }}"""):
             props[r["celex"]].setdefault("events", []).append({"type": r["type"], "date": r["date"][:10]})
-        # numer procedury (np. 2023/0167(COD))
+        # numer procedury międzyinstytucjonalnej (np. 2023/0167)
         for r in sparql(PFX + f"""
-SELECT ?celex ?misc WHERE {{
+SELECT ?celex ?same WHERE {{
   VALUES ?celex {{ {vals} }}
-  ?w cdm:resource_legal_id_celex ?celex ; cdm:resource_legal_information_miscellaneous ?misc .
-  FILTER(REGEX(STR(?misc), "^(COD|CNS|APP|NLE) "))
-}}"""):
-            props[r["celex"]]["procedure"] = r["misc"]
+  ?w cdm:resource_legal_id_celex ?celex ; cdm:work_part_of_dossier ?d . ?d owl:sameAs ?same .
+  FILTER(CONTAINS(STR(?same), "/resource/procedure/"))
+}}""".replace("PREFIX cdm:", "PREFIX owl: <http://www.w3.org/2002/07/owl#>\nPREFIX cdm:")):
+            y, n = r["same"].rsplit("/", 1)[-1].split("_")
+            props[r["celex"]]["procedure"] = f"{y}/{int(n):04d}"
     return props
 
 
@@ -342,6 +359,10 @@ def main():
         for p in pls:
             for l in p["laws"]:
                 law_count[l] += 1
+        # nowelizacje zbiorcze zmieniają wiele ustaw naraz – zostawiamy ustawy, w których akt UE
+        # wdrażano co najmniej w ⅓ tylu aktach, co w ustawie najmocniej z nim związanej
+        top = max(law_count.values())
+        law_count = {l: n for l, n in law_count.items() if n >= max(1, top / 3)}
         keep[c] = {
             "celex": c, "short": SHORT.get(c, ""), "type": "dyrektywa" if c[5] == "L" else "rozporządzenie",
             "title": m.get("title") or next((d["title"] for p in pls for d in sejm.get(p["eli"], {}).get("directives", []) if d["celex"] == c), ""),
@@ -368,15 +389,23 @@ def main():
         ev = []
         for e in sorted(p.get("events", []), key=lambda e: e["date"]):
             label, phase = event_label(e["type"])
-            if label and not (ev and ev[-1]["label"] == label and ev[-1]["date"] == e["date"]):
-                ev.append({"date": e["date"], "label": label, "phase": phase, "code": e["type"]})
+            if not label:
+                continue
+            if ev and ev[-1]["label"] == label:  # kolejne zdarzenia tego samego rodzaju łączymy
+                ev[-1]["n"] = ev[-1].get("n", 1) + (ev[-1]["to"] != e["date"])
+                ev[-1]["to"] = e["date"]
+                continue
+            ev.append({"date": e["date"], "to": e["date"], "label": label, "phase": phase})
         withdrawn = any(e["phase"] == "end" for e in ev)
-        status = "adopted" if p.get("adopted") else "withdrawn" if withdrawn else "pending"
+        status = "adopted" if p.get("adopted") else "withdrawn" if withdrawn else "final" if any(e["phase"] == "adopted" for e in ev) else "pending"
         amends = sorted(p.get("amends", ()))
         laws_hit = defaultdict(int)
         for t in amends:
             for l, n in keep.get(t, {}).get("laws", {}).items():
                 laws_hit[l] += n
+        if laws_hit:
+            top = max(laws_hit.values())
+            laws_hit = {l: n for l, n in laws_hit.items() if n >= top / 3}
         out_props.append({
             "celex": p["celex"], "com": p.get("com", ""), "procedure": p.get("procedure", ""), "date": p["date"],
             "svc": p["svc"], "kind": p["kind"], "title": p["title"], "status": status, "adopted": p.get("adopted"),

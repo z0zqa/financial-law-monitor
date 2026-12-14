@@ -648,14 +648,28 @@
   const eurlex = (celex) => `https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:${encodeURIComponent(celex)}`;
   const eurlexProc = (proc) => { const m = /(\d{4})\/(\d{4})/.exec(proc || ""); return m ? `https://eur-lex.europa.eu/procedure/PL/${m[1]}_${+m[2]}` : ""; };
   const lawShort = (id) => (LAWS.find((l) => l.id === id) || {}).short || id;
-  const euName = (a) => a.short || trunc(a.title.replace(/\s*\(Tekst mający znaczenie dla EOG\)\s*/i, ""), 90);
+  // „DYREKTYWA PARLAMENTU EUROPEJSKIEGO I RADY w sprawie…” → „Dyrektywa Parlamentu Europejskiego i Rady w sprawie…”
+  const euTitle = (t) => {
+    const w = String(t || "").split(" ");
+    const keep = /^\(?(UE|WE|EWG|EOG|EBC|UE,|Euratom\)?)\)?,?$/;
+    const cap = new Set(["parlamentu", "europejskiego", "rady", "komisji"]);
+    for (let i = 0; i < w.length && !/[a-ząćęłńóśźż]/.test(w[i]); i++) {
+      if (w[i] === "I") { w[i] = "i"; continue; }
+      if (keep.test(w[i]) || /\d/.test(w[i]) || !/[A-ZĄĆĘŁŃÓŚŹŻ]{2,}/.test(w[i])) continue;
+      const l = w[i].toLowerCase();
+      w[i] = i === 0 || cap.has(l) ? l.charAt(0).toUpperCase() + l.slice(1) : l;
+    }
+    return w.join(" ");
+  };
+  const euName = (a) => a.short || trunc(euTitle(a.title).replace(/\s*\(Tekst mający znaczenie dla EOG\)\s*/i, ""), 90);
   const EU_PHASES = [["com", "Wniosek KE"], ["opinion", "Opinie"], ["ep", "Parlament Europejski"], ["council", "Rada UE"], ["trilogue", "Trilog i porozumienie"], ["adopted", "Przyjęcie i publikacja"]];
-  const EU_STATUS = { pending: ["W toku", "pending"], adopted: ["Przyjęty", "ok"], withdrawn: ["Wycofany", "off"] };
+  const EU_STATUS = { pending: ["W toku", "pending"], final: ["Przyjęty – czeka na publikację", "ok"], adopted: ["Przyjęty", "ok"], withdrawn: ["Wycofany", "off"] };
+  const stalled = (p) => p.status === "pending" && p.events.length && p.events[p.events.length - 1].to < new Date(Date.now() - 730 * 864e5).toISOString().slice(0, 10);
   const SVC = { FISMA: "rynek finansowy", TAXUD: "podatki", ECFIN: "finanse publiczne" };
   const lastEvent = (p) => [...(p.events || [])].reverse().find((e) => e.phase !== "other") || (p.events || [])[p.events.length - 1];
   const reached = (p) => {
     const set = new Set((p.events || []).map((e) => e.phase));
-    if (p.status === "adopted") set.add("adopted");
+    if (p.status === "adopted" || p.status === "final") set.add("adopted");
     return set;
   };
   function euSteps(p) {
@@ -667,8 +681,8 @@
     const le = lastEvent(p);
     const st = EU_STATUS[p.status];
     return `<li><span class="d">${fmtD(p.date)}<br><span class="small">${esc(p.com || p.celex)}</span></span><div>
-      <div class="t"><a href="#/ue/wniosek/${encodeURIComponent(p.celex)}">${esc(trunc(p.title, 210))}</a></div>
-      <div class="m"><span class="status ${st[1]}">${st[0]}</span>${p.status === "adopted" && p.adopted ? `<span>${fmtD(p.adopted.date)}</span>` : le ? `<span>${esc(le.label)} · ${fmtD(le.date)}</span>` : ""}<span>${esc(SVC[p.svc] || p.svc)}</span>${p.laws.length ? `<span>w Polsce: ${p.laws.slice(0, 4).map((l) => `<a href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(", ")}</span>` : ""}</div>
+      <div class="t"><a href="#/ue/wniosek/${encodeURIComponent(p.celex)}">${esc(trunc(euTitle(p.title), 210))}</a></div>
+      <div class="m"><span class="status ${st[1]}">${st[0]}</span>${p.status === "adopted" && p.adopted ? `<span>${fmtD(p.adopted.date)}</span>` : le ? `<span>${esc(le.label)} · ${fmtD(le.to || le.date)}</span>` : ""}${stalled(p) ? `<span class="muted">bez postępu od ${esc((p.events[p.events.length - 1].to || "").slice(0, 4))} r.</span>` : ""}<span>${esc(SVC[p.svc] || p.svc)}</span>${p.laws.length ? `<span>w Polsce: ${p.laws.slice(0, 4).map((l) => `<a href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(", ")}</span>` : ""}</div>
       ${withSteps ? euSteps(p) : ""}</div></li>`;
   }
 
@@ -686,16 +700,16 @@
       if (!document.getElementById("eu-body")) return;
       const tot = Object.values(eu.stats).reduce((s, y) => s + Object.values(y).reduce((a, v) => a + v[0], 0), 0);
       const euN = Object.values(eu.stats).reduce((s, y) => s + Object.values(y).reduce((a, v) => a + v[1], 0), 0);
-      const pending = eu.proposals.filter((p) => p.status === "pending");
+      const pending = eu.proposals.filter((p) => p.status === "pending" || p.status === "final").sort((a, b) => (stalled(a) - stalled(b)) || b.date.localeCompare(a.date));
       const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
-      const adopted = eu.proposals.filter((p) => p.status === "adopted" && p.adopted && p.adopted.date >= yearAgo);
-      const deadlines = eu.acts.flatMap((a) => a.transp.filter((d) => d >= TODAY).map((d) => ({ d, a }))).sort((x, y) => x.d.localeCompare(y.d));
-      const lawShare = LAWS.map((l) => { const y = Object.values(eu.stats[l.id] || {}); const t = y.reduce((s, v) => s + v[0], 0), e = y.reduce((s, v) => s + v[1], 0); return { l, t, e, share: t ? e / t : 0 }; }).filter((x) => x.t).sort((a, b) => b.share - a.share);
+      const adopted = eu.proposals.filter((p) => p.status === "adopted" && p.adopted && p.adopted.date >= yearAgo).sort((a, b) => b.adopted.date.localeCompare(a.adopted.date));
+      const deadlines = eu.acts.map((a) => ({ d: a.transp.filter((d) => d >= TODAY).sort()[0], a })).filter((x) => x.d).sort((x, y) => x.d.localeCompare(y.d));
+      const lawShare = LAWS.map((l) => { const y = Object.values(eu.stats[l.id] || {}); const t = y.reduce((s, v) => s + v[0], 0), e = y.reduce((s, v) => s + v[1], 0); return { l, t, e, share: t ? e / t : 0 }; }).filter((x) => x.t >= 5).sort((a, b) => b.share - a.share);
 
       body.innerHTML = `
         <div class="kpis">
           <div class="kpi"><span>Nowelizacje wykonujące prawo UE</span><b>${Math.round((100 * euN) / Math.max(tot, 1))}%<small>${euN} z ${tot}</small></b><em>${LAWS.length} ustaw, od ${eu.since} r.</em></div>
-          <div class="kpi"><span>Wnioski Komisji w toku</span><b>${pending.length}</b><em>rynek finansowy i podatki · od ${fmtD(eu.proposals.length ? eu.proposals[eu.proposals.length - 1].date : "")}</em></div>
+          <div class="kpi"><span>Wnioski Komisji w toku</span><b>${pending.length}</b><em>DG FISMA i DG TAXUD · ${pending.filter((p) => stalled(p)).length} bez postępu od 2 lat</em></div>
           <div class="kpi"><span>Projekty w Sejmie wykonujące prawo UE</span><b id="eu-k-sejm">…</b><em id="eu-k-sejm-sub">${TERM}. kadencja, obszar finansów</em></div>
           <div class="kpi"><span>Najbliższy termin transpozycji</span><b>${deadlines[0] ? fmtD(deadlines[0].d) : "–"}</b><em>${deadlines[0] ? esc(trunc(euName(deadlines[0].a), 60)) : "brak w zestawie"}</em></div>
         </div>
@@ -713,9 +727,9 @@
           </section>
           <aside class="next">
             <div class="panel-h"><h2>Terminy wdrożenia</h2></div>
-            ${deadlines.slice(0, 5).map(({ d, a }) => `<div class="next-item"><div class="when">${fmtD(d)} · <span class="status pending">termin transpozycji</span></div><div class="what"><a href="#/ue?q=${encodeURIComponent(a.celex)}#eu-acts">${esc(euName(a))}</a></div><div class="why">w Polsce: ${Object.keys(a.laws).slice(0, 4).map((l) => `<a href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(", ")}</div></div>`).join("") || `<p class="muted">Brak przyszłych terminów w zestawie.</p>`}
+            ${deadlines.slice(0, 5).map(({ d, a }) => `<div class="next-item"><div class="when">${fmtD(d)} · <span class="status pending">termin transpozycji (kolejny)</span></div><div class="what"><a href="#/ue?q=${encodeURIComponent(a.celex)}#eu-acts">${esc(euName(a))}</a></div><div class="why">w Polsce: ${Object.keys(a.laws).slice(0, 4).map((l) => `<a href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(", ")}</div></div>`).join("") || `<p class="muted">Brak przyszłych terminów w zestawie.</p>`}
             <div class="sub-h">Przyjęte w ostatnich 12 miesiącach</div>
-            <ul class="feed">${adopted.slice(0, 6).map((p) => `<li><span class="d">${fmtD(p.adopted.date)}</span><div class="x" style="margin:0"><a href="#/ue/wniosek/${encodeURIComponent(p.celex)}">${esc(trunc(p.title, 120))}</a></div></li>`).join("") || `<li class="muted">Brak.</li>`}</ul>
+            <ul class="feed">${adopted.slice(0, 6).map((p) => `<li><span class="d">${fmtD(p.adopted.date)}</span><div class="x" style="margin:0"><a href="#/ue/wniosek/${encodeURIComponent(p.celex)}">${esc(trunc(euTitle(p.title), 120))}</a></div></li>`).join("") || `<li class="muted">Brak.</li>`}</ul>
           </aside>
         </div>
 
@@ -725,7 +739,7 @@
             <div id="eu-sejm"><p class="muted small">Ładowanie z API Sejmu…</p></div>
           </section>
           <section class="card">
-            <div class="panel-h"><h2>Wpływ UE na ustawy</h2><span class="aside">nowelizacje od ${eu.since} r.</span></div>
+            <div class="panel-h"><h2>Wpływ UE na ustawy</h2><span class="aside">nowelizacje od ${eu.since} r. · ustawy z min. 5 zmianami</span></div>
             <ul class="eu-bars">${lawShare.map((x) => `<li><a href="#/ue?ustawa=${x.l.id}#eu-acts">${esc(x.l.short)}</a><span class="bar" role="img" aria-label="${Math.round(100 * x.share)}% nowelizacji wykonuje prawo UE"><i style="width:${(100 * x.share).toFixed(1)}%"></i></span><span class="v">${Math.round(100 * x.share)}%<small>${x.e}/${x.t}</small></span></li>`).join("")}</ul>
             <p class="small muted">Udział aktów zmieniających, przy których Dziennik Ustaw wskazuje wdrażany lub wykonywany akt UE.</p>
           </section>
@@ -755,9 +769,9 @@
           .sort((a, b) => (st.ustawa ? b.laws[st.ustawa] - a.laws[st.ustawa] : 0) || b.pl.length - a.pl.length);
         document.getElementById("eu-acts-n").textContent = `${list.length} z ${eu.acts.length}`;
         const rows = showAll ? list : list.slice(0, 25);
-        swap(listEl, list.length ? `<table class="rtable eu-table"><thead><tr><th>Akt UE</th><th>Polskie ustawy</th><th class="r">Wdrożenia w PL</th><th class="r">Zmiany w UE</th></tr></thead><tbody>
+        swap(listEl, list.length ? `<table class="rtable eu-table"><thead><tr><th>Akt UE</th><th>Zmieniane ustawy</th><th class="r">Wdrożenia w PL</th><th class="r">Zmiany w UE</th></tr></thead><tbody>
           ${rows.map((a) => { const am = a.amendedBy || []; const lastPl = a.pl[a.pl.length - 1]; return `<tr>
-            <td class="t"><button type="button" class="linkish" data-eu="${esc(a.celex)}" aria-expanded="false">${esc(euName(a))}</button><span class="sub">${a.type} ${esc(a.celex.slice(1, 5))}/${esc(String(+a.celex.slice(6)))} · <a href="${eurlex(a.celex)}" target="_blank" rel="noopener">EUR-Lex ↗</a>${a.inForce === false ? ` · <span class="status off">nie obowiązuje</span>` : ""}${a.short ? `<br>${esc(trunc(a.title, 140))}` : ""}</span></td>
+            <td class="t"><button type="button" class="linkish" data-eu="${esc(a.celex)}" aria-expanded="false">${esc(euName(a))}</button><span class="sub">${a.type} ${esc(a.celex.slice(1, 5))}/${esc(String(+a.celex.slice(6)))} · <a href="${eurlex(a.celex)}" target="_blank" rel="noopener">EUR-Lex ↗</a>${a.inForce === false ? ` · <span class="status off">nie obowiązuje</span>` : ""}${a.short ? `<br>${esc(trunc(euTitle(a.title), 140))}` : ""}</span></td>
             <td data-l="Ustawy">${Object.keys(a.laws).slice(0, 5).map((l) => `<a class="chip" href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(" ")}${Object.keys(a.laws).length > 5 ? ` <span class="muted small">+${Object.keys(a.laws).length - 5}</span>` : ""}</td>
             <td class="num r" data-l="Wdrożenia w PL">${a.pl.length}<span class="sub">ostatnio ${lastPl ? lastPl.date.slice(0, 4) : "–"}</span></td>
             <td class="num r" data-l="Zmiany w UE">${am.length}<span class="sub">${am.length ? `ostatnio ${am[am.length - 1].date.slice(0, 4)}` : "od 2015"}</span></td></tr>`; }).join("")}
@@ -775,7 +789,7 @@
         const pl = [...a.pl].reverse().filter((p) => !st.ustawa || p.laws.includes(st.ustawa));
         tr.insertAdjacentHTML("afterend", `<tr class="stages-row"><td colspan="4"><div class="eu-detail">
           <div><div class="sub-h">Wdrożenie w Polsce (${pl.length})</div><ul class="feed">${pl.slice(0, 12).map((p) => `<li><span class="d">${fmtD(p.date)}</span><div><div class="x" style="margin:0"><a href="${eliText(p.eli, "pdf")}" target="_blank" rel="noopener">${esc(p.title)}</a></div><div class="m">zmienia: ${p.laws.map((l) => `<a href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(", ")}</div></div></li>`).join("")}</ul>${pl.length > 12 ? `<p class="small muted">… i ${pl.length - 12} wcześniejszych</p>` : ""}</div>
-          <div><div class="sub-h">Zmiany aktu w UE od 2015 r. (${(a.amendedBy || []).length})</div>${(a.amendedBy || []).length ? `<ul class="feed">${[...a.amendedBy].reverse().slice(0, 10).map((m) => `<li><span class="d">${fmtD(m.date)}</span><div class="x" style="margin:0"><a href="${eurlex(m.celex)}" target="_blank" rel="noopener">${esc(trunc(m.title || m.celex, 160))}</a></div></li>`).join("")}</ul>` : `<p class="muted small">Brak zmian od 2015 r.</p>`}
+          <div><div class="sub-h">Zmiany aktu w UE od 2015 r. (${(a.amendedBy || []).length})</div>${(a.amendedBy || []).length ? `<ul class="feed">${[...a.amendedBy].reverse().slice(0, 10).map((m) => `<li><span class="d">${fmtD(m.date)}</span><div class="x" style="margin:0"><a href="${eurlex(m.celex)}" target="_blank" rel="noopener">${esc(trunc(euTitle(m.title) || m.celex, 160))}</a></div></li>`).join("")}</ul>` : `<p class="muted small">Brak zmian od 2015 r.</p>`}
           ${a.transp.length ? `<p class="small">Terminy transpozycji: ${a.transp.map(fmtD).join(", ")}</p>` : ""}
           ${eu.proposals.some((p) => p.status === "pending" && p.amends.some((t) => t.celex === a.celex)) ? `<div class="sub-h">Wnioski w toku, które go zmienią</div><ul class="feed">${eu.proposals.filter((p) => p.status === "pending" && p.amends.some((t) => t.celex === a.celex)).map((p) => propItem(p, false)).join("")}</ul>` : ""}</div>
         </div></td></tr>`);
@@ -807,18 +821,18 @@
       if (!p) { history.replaceState(null, "", "#/ue"); return viewEU({}); }
       const st = EU_STATUS[p.status];
       const procUrl = eurlexProc(p.procedure);
-      const evs = [...p.events].reverse();
+      const evs = [...p.events].filter((e) => e.phase !== "other").reverse();
       app.innerHTML = `
         <ol class="crumbs" aria-label="Ścieżka nawigacji"><li><a href="#/ue">Prawo UE</a></li><li><a href="#/ue?obszar=${p.svc}">${esc(SVC[p.svc] || p.svc)}</a></li><li aria-current="page">${esc(p.com || p.celex)}</li></ol>
         <div class="page-head"><div>
           <div class="eyebrow">Wniosek Komisji Europejskiej · ${esc(p.kind)}</div>
-          <h1 style="font-size:1.5rem">${esc(p.title)}</h1>
+          <h1 style="font-size:1.5rem">${esc(euTitle(p.title))}</h1>
           <p>${esc(p.com || "")}${p.procedure ? ` · procedura ${esc(p.procedure)}` : ""} · przedstawiony ${fmtD(p.date)} · <span class="status ${st[1]}">${st[0]}</span>${p.adopted ? ` · przyjęty akt: <a href="${eurlex(p.adopted.celex)}" target="_blank" rel="noopener">${esc(p.adopted.celex)} ↗</a> (${fmtD(p.adopted.date)})` : ""}</p>
         </div></div>
         <section class="card">
           <div class="panel-h"><h2>Etap procedury</h2><span class="aside">${procUrl ? `<a href="${procUrl}" target="_blank" rel="noopener">przebieg w EUR-Lex ↗</a> · ` : ""}<a href="${eurlex(p.celex)}" target="_blank" rel="noopener">tekst wniosku ↗</a></span></div>
           ${euSteps(p)}
-          <ol class="timeline eu-events">${evs.map((e) => `<li class="tl-item"><div class="tl-date">${fmtD(e.date)}</div><div class="tl-title" style="font-weight:500">${esc(e.label)}</div></li>`).join("") || `<li class="muted">Brak zdarzeń w bazie CELLAR.</li>`}</ol>
+          <ol class="timeline eu-events">${evs.map((e) => `<li class="tl-item"><div class="tl-date">${fmtD(e.date)}</div><div class="tl-title" style="font-weight:500">${esc(e.label)}${e.n > 1 ? ` <span class="muted small">· ${e.n} posiedzeń/zdarzeń do ${fmtD(e.to)}</span>` : ""}</div></li>`).join("") || `<li class="muted">Brak zdarzeń w bazie CELLAR.</li>`}</ol>
         </section>
         <div class="grid-main">
           <section class="card">
