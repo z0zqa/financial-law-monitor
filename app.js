@@ -1899,6 +1899,9 @@
     else if (section === "metodologia") { history.replaceState(null, "", "#/"); viewOverview({}); } // dawny adres – metodologia jest w README na GitHubie
     else viewOverview(opts);
     document.querySelectorAll(".tabs a").forEach((a) => { const on = a.dataset.route === active; a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    // na wąskim ekranie pasek zakładek przewija się w bok – aktywna zakładka ma być widoczna
+    const tabs = document.querySelector(".tabs"), cur = tabs && tabs.querySelector(".active");
+    if (cur && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = cur.offsetLeft - (tabs.clientWidth - cur.offsetWidth) / 2;
     tooltip.hidden = true;
     window.scrollTo({ top: 0, behavior: "instant" });
   }
