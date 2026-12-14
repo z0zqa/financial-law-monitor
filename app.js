@@ -220,7 +220,7 @@
       const x = pl + (y - startYear) * bw + bw / 2;
       const col = m.impact === "high" ? "var(--navy)" : m.impact === "medium" ? "var(--neutral)" : "var(--line)";
       const tip = `<b>${esc(fmtDate(m.date))}</b><br>${esc(m.title)}`;
-      svg += `<path d="M${x} ${pt - 22} l5 6 l-5 6 l-5 -6 z" fill="${col}" style="cursor:pointer" data-tip="${esc(tip)}" data-ms="${esc(m.date)}"/>`;
+      svg += `<path d="M${x} ${pt - 22} l5 6 l-5 6 l-5 -6 z" fill="${col}" style="cursor:pointer" data-tip="${esc(tip)}" data-ms="${esc(m.date)}" tabindex="0" role="button" aria-label="${esc(`${fmtD(m.date)}: ${m.title} – przejdź do opisu`)}"/>`;
     });
     svg += `</svg>`;
 
@@ -486,7 +486,7 @@
   }
 
   function tlItem(m, withLaw) {
-    return `<li class="tl-item ${m.impact}" id="ms-${esc(m.date)}">
+    return `<li class="tl-item ${m.impact}" id="ms-${withLaw && m.law ? esc(m.law.id) + "-" : ""}${esc(m.date)}">
       <div class="tl-date">${fmtD(m.date)}${withLaw ? `<a href="#/ustawa/${m.law.id}">${esc(m.law.short)}</a>` : ""}<span class="impact ${m.impact}">${IMPACT[m.impact]}</span></div>
       <div class="tl-title">${esc(m.title)}</div>
       <div class="diff">
@@ -1023,18 +1023,15 @@
     renderLawData(law, ms);
     renderLawLit(law);
     renderLawStructure(law);
-    loadEU().then((eu) => {
-      const el = document.getElementById("law-eu");
-      if (!el) return;
-      const acts = eu.acts.filter((x) => x.laws[law.id]).sort((x, y) => y.laws[law.id] - x.laws[law.id]);
-      const y = Object.values(eu.stats[law.id] || {}), t = y.reduce((s, v) => s + v[0], 0), e = y.reduce((s, v) => s + v[1], 0);
-      if (!acts.length) return;
-      const pend = eu.proposals.filter((p) => p.status === "pending" && p.laws.includes(law.id)).length;
+    fetch("data/eu-laws.json").then((r) => r.json()).then((eu) => {
+      const el = document.getElementById("law-eu"), x0 = eu.laws[law.id];
+      if (!el || !x0 || !x0.acts.length) return;
+      const acts = x0.acts, t = x0.t, e = x0.e, pend = x0.pending;
       el.hidden = false;
       el.innerHTML = `<div class="side-h">Źródła w prawie UE</div>
         <p class="small" style="margin:0 0 6px">${e} z ${t} nowelizacji od ${eu.since} r. wykonuje prawo UE${pend ? ` · <a href="#/ue">${pend} ${pend === 1 ? "wniosek" : [2, 3, 4].includes(pend % 10) && ![12, 13, 14].includes(pend % 100) ? "wnioski" : "wniosków"} w toku w UE</a>` : ""}.</p>
         <ul class="toc">${acts.slice(0, 6).map((x) => `<li><a href="#/ue?ustawa=${law.id}&q=${encodeURIComponent(x.celex)}">${esc(euName(x))}</a></li>`).join("")}</ul>
-        <p class="small" style="margin:6px 0 0"><a href="#/ue?ustawa=${law.id}">Wszystkie akty UE (${acts.length}) →</a></p>`;
+        <p class="small" style="margin:6px 0 0"><a href="#/ue?ustawa=${law.id}">Wszystkie akty UE (${x0.n}) →</a></p>`;
     }).catch(() => {});
   }
 
@@ -1101,11 +1098,14 @@
     chartEl.innerHTML = barChart(history, ms);
     bindTips(chartEl);
     chartEl.querySelectorAll("[data-ms]").forEach((p) =>
-      p.addEventListener("click", () => {
+    {
+      const go = () => {
         const t = document.getElementById("ms-" + p.getAttribute("data-ms"));
-        if (t) t.scrollIntoView({ behavior: "smooth", block: "center" });
-      })
-    );
+        if (t) t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
+      };
+      p.addEventListener("click", go);
+      p.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+    });
 
     const cur = history.find((h) => h.current);
     const allAmend = history.flatMap((h) => h.amend);
@@ -1359,6 +1359,19 @@
     renderProcessTimeline(document.getElementById("proc-tl"), nr, kind);
   }
 
+  // Tytuły projektów używają pełnych nazw ustaw – skróty z pola wyszukiwania rozwijamy do tych nazw.
+  const PROC_ABBR = {
+    vat: ["podatku od towarow i uslug"], pit: ["podatku dochodowym od osob fizycznych"], cit: ["podatku dochodowym od osob prawnych"],
+    knf: ["nadzorze nad rynkiem finansowym", "komisji nadzoru finansowego"], ppk: ["pracowniczych planach kapitalowych"],
+    nbp: ["narodowym banku polskim"], bfg: ["bankowym funduszu gwarancyjnym"], oki: ["osobistych kontach inwestycyjnych"],
+    jst: ["samorzadu terytorialnego"], kas: ["krajowej administracji skarbowej"], tfi: ["funduszach inwestycyjnych"],
+    zus: ["ubezpieczen spolecznych"], ufp: ["finansach publicznych"], akcyza: ["podatku akcyzowym"],
+  };
+  const procMatch = (p, q) => {
+    const t = fold(p.title || ""), f = fold(q);
+    return t.includes(f) || String(p.number) === q.trim() || (PROC_ABBR[f] || []).some((x) => t.includes(x));
+  };
+
   async function viewSejm(opts = {}) {
     let typ = PROC_TYPES.some((t) => t.id === opts.typ) ? opts.typ : "ust";
     loadCommittees(); // lista komisji potrzebna w przebiegach – pobierana raz, z wyprzedzeniem
@@ -1371,7 +1384,7 @@
       <div class="filters" id="proc-type" role="tablist" aria-label="Rodzaj dokumentu" style="margin-bottom:14px"></div>
       <div class="stages" id="stages"></div>
       <div class="toolbar">
-        <input type="search" id="proc-q" placeholder="Filtruj po tytule lub numerze druku, np. VAT, KSeF, budżet…" aria-label="Filtruj procesy">
+        <input type="search" id="proc-q" placeholder="Filtruj po tytule lub numerze druku, np. VAT, PIT, budżet, 3293…" aria-label="Filtruj procesy">
         <select id="proc-scope" aria-label="Zakres"><option value="">Wszystkie finansowe</option><option value="inwestor">Istotne dla inwestora</option><option value="podatki">Podatki dochodowe (dochody kapitałowe)</option><option value="ue">Wykonuje prawo UE</option></select>
         <select id="proc-cat" aria-label="Obszar"><option value="">Wszystkie obszary</option>${window.PROCESS_CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
         <select id="proc-init" aria-label="Wnioskodawca"><option value="">Wszyscy wnioskodawcy</option>${INITIATORS.map(([, n]) => `<option>${esc(n)}</option>`).join("")}<option>Inny</option></select>
@@ -1420,7 +1433,7 @@
       const pool = fin.filter((p) => p.type === typ);
       const key = (p) => String(sort === "start" ? p.processStartDate || p.documentDate : p.changeDate || p.processStartDate);
       const list = pool
-        .filter((p) => !q || (p.title || "").toLowerCase().includes(q) || String(p.number).includes(q))
+        .filter((p) => !q || procMatch(p, q))
         .filter((p) => !cat || p.cat.id === cat)
         .filter((p) => !ini || p.init === ini)
         .filter((p) => !scope || (scope === "ue" ? p.UE === "ENFORCEMENT" : scope === "inwestor" ? p.scope === "core" : p.scope === "tax"))
@@ -1846,9 +1859,7 @@
     bindPicker();
     document.getElementById("kq").value = opts.q || "";
     if (opts.kategoria && cats.includes(opts.kategoria)) document.getElementById("kcat").value = opts.kategoria;
-    document.getElementById("kform").addEventListener("submit", (e) => e.preventDefault());
-
-    const render = () => {
+    const render = (jump = false) => {
       const q = document.getElementById("kq").value.trim();
       const cat = document.getElementById("kcat").value;
       const out = document.getElementById("kres");
@@ -1860,8 +1871,14 @@
           ${kb.definitions.length ? `<table class="rtable"><thead><tr><th>Termin</th><th>Definicja</th><th>Przepis</th></tr></thead><tbody>${kb.definitions.map((d) => `<tr><td><b>${esc(d.term)}</b></td><td>${esc(trunc(d.def, 260))}</td><td class="num" data-l="Przepis"><a href="#/slownik/${kbId}/art/${d.art}">${esc(d.ref)}</a></td></tr>`).join("")}</tbody></table>` : `<p class="muted">Ta ustawa nie zawiera wyodrębnionych definicji ustawowych.</p>`}</section>`;
         return;
       }
-      const artRef = /^art\.?\s*(\d+[a-z]*)$/i.exec(q);
-      if (artRef && known.has(artRef[1].toLowerCase())) { location.hash = `#/slownik/${kbId}/art/${artRef[1].toLowerCase()}`; return; }
+      // skok do artykułu dopiero po Enter – podczas pisania „art. 30a” pole przez chwilę zawiera „art. 3”
+      const artRef = /^(?:art\.?\s*)?(\d+[a-z]*)$/i.exec(q);
+      if (jump && artRef && known.has(artRef[1].toLowerCase())) { location.hash = `#/slownik/${kbId}/art/${artRef[1].toLowerCase()}`; return; }
+      if (artRef && /^art/i.test(q) && known.has(artRef[1].toLowerCase())) {
+        out.innerHTML = `<p class="search-hint" role="status"><a href="#/slownik/${kbId}/art/${artRef[1].toLowerCase()}">Otwórz art. ${esc(artRef[1])} →</a> <span class="muted">(albo naciśnij Enter)</span></p>`;
+        return;
+      }
+      if (artRef && /^art/i.test(q)) { out.innerHTML = `<p class="search-hint" role="status">W tej ustawie nie ma art. ${esc(artRef[1])}. Sprawdź numer w <a href="#/ustawa/${kbId}">spisie treści ustawy</a>.</p>`; return; }
       if (!queryMatchers(q).length) { out.innerHTML = ""; return; }
       setQuery({ q, kategoria: cat });
       const { cs, ds, as } = searchKB(kb, q, cat);
@@ -1878,8 +1895,9 @@
         ${litHtml}`;
     };
     let raf;
-    document.getElementById("kq").addEventListener("input", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); });
-    document.getElementById("kcat").addEventListener("change", render);
+    document.getElementById("kform").addEventListener("submit", (e) => { e.preventDefault(); render(true); });
+    document.getElementById("kq").addEventListener("input", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => render()); });
+    document.getElementById("kcat").addEventListener("change", () => render());
     render();
   }
 

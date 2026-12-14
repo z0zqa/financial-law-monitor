@@ -651,3 +651,4 @@ a.chip:hover { border-color: var(--navy-2); color: var(--navy); background: var(
   .eu-steps li:not(.now) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .eu-steps li.now { padding-top: 6px; white-space: nowrap; flex: 0 0 auto; }
 }
+.chart [data-ms]:focus-visible { outline: none; stroke: var(--navy); stroke-width: 2.5; }

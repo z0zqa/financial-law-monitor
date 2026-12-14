@@ -428,7 +428,26 @@ def main():
     }
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     log(f"Zapisano {OUT.relative_to(ROOT)}: {len(keep)} aktów UE, {len(out_props)} wniosków Komisji ({OUT.stat().st_size // 1024} KB)")
+    write_law_summary(data)
+
+
+def write_law_summary(data):
+    """Mały plik dla stron ustaw (ramka „Źródła w prawie UE”), żeby nie pobierać całego eu.json."""
+    out = {}
+    for lid, years in data["stats"].items():
+        t = sum(v[0] for v in years.values())
+        e = sum(v[1] for v in years.values())
+        acts = sorted((a for a in data["acts"] if lid in a["laws"]), key=lambda a: -a["laws"][lid])
+        pending = sum(1 for p in data["proposals"] if p["status"] == "pending" and lid in p["laws"])
+        out[lid] = {"t": t, "e": e, "n": len(acts), "pending": pending,
+                    "acts": [{"celex": a["celex"], "short": a["short"], "title": a["title"]} for a in acts[:6]]}
+    f = ROOT / "data" / "eu-laws.json"
+    f.write_text(json.dumps({"since": data["since"], "laws": out}, ensure_ascii=False, separators=(",", ":")))
+    log(f"Zapisano {f.relative_to(ROOT)} ({f.stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--summary"]:  # tylko podsumowanie z istniejącego data/eu.json
+        write_law_summary(json.loads(OUT.read_text()))
+        sys.exit(0)
     main()
