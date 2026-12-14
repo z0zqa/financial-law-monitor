@@ -6,7 +6,7 @@ Statyczna strona analizująca zmiany w polskim prawie finansowym (finanse public
 
 **Strona:** https://z0zqa.github.io/sejm/
 
-![Przegląd aplikacji: pulpit z aktywnością legislacyjną według obszarów, strona ustawy z historią zmian, widok dla inwestora, wyszukiwanie we wszystkich ustawach, artykuł ustawy o finansach publicznych, monitoring prac Sejmu i interaktywna oś czasu projektu](docs/tour.gif)
+![Przegląd aplikacji: pulpit z aktywnością legislacyjną według obszarów, strona ustawy z historią zmian, widok dla inwestora, wyszukiwanie we wszystkich ustawach, artykuł ustawy o finansach publicznych, widok prawa UE z wnioskiem Komisji, monitoring prac Sejmu i interaktywna oś czasu projektu](docs/tour.gif)
 
 | Przegląd: aktywność legislacyjna według obszarów | Katalog ustaw |
 | --- | --- |

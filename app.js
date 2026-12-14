@@ -659,7 +659,7 @@
       const l = w[i].toLowerCase();
       w[i] = i === 0 || cap.has(l) ? l.charAt(0).toUpperCase() + l.slice(1) : l;
     }
-    return w.join(" ");
+    return w.join(" ").replace(/(Parlamentu Europejskiego i)\s+rady\b/g, "$1 Rady"); // literówka w części tytułów źródłowych
   };
   const euName = (a) => a.short || trunc(euTitle(a.title).replace(/\s*\(Tekst mający znaczenie dla EOG\)\s*/i, ""), 90);
   const EU_PHASES = [["com", "Wniosek KE"], ["opinion", "Opinie"], ["ep", "Parlament Europejski"], ["council", "Rada UE"], ["trilogue", "Trilog i porozumienie"], ["adopted", "Przyjęcie i publikacja"]];
