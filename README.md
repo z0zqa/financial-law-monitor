@@ -8,9 +8,11 @@ A static website that tracks how Polish financial law has evolved: public financ
 
 ![A tour of the app: the overview dashboard with legislative activity by area, an act page with its change history, a search across all acts, an article of the Public Finance Act, the Sejm monitoring table and the interactive timeline of a bill](docs/tour.gif)
 
-| Overview: legislative activity by area | Act page: change history, before → after |
+| Overview: legislative activity by area | Act catalogue |
 | --- | --- |
-| ![Overview dashboard with KPIs, the latest key reform and a stacked chart of amending acts per year by area](docs/activity.png) | ![Act page for the Public Offering Act with a two-column research layout and a timeline of reforms](docs/act-history.png) |
+| ![Overview dashboard with a stacked chart of amending acts per year by area](docs/activity.png) | ![Catalogue of 15 acts with area filter, amendment counts, activity sparklines, latest amending act and status](docs/catalog.png) |
+| **Act page: change history, before → after** | |
+| ![Act page for the Public Offering Act with a two-column research layout and a timeline of reforms](docs/act-history.png) | |
 | **Search across all acts** | **Statutory text with cross-references** |
 | ![Search results for "limit długu gminy" grouped by act into concepts, statutory definitions and provisions](docs/search.png) | ![Article 243 of the Public Finance Act in a reading layout with navigation and cross-references](docs/article.png) |
 | **Concept with provision and literature** | **Sejm monitoring: bill and resolution drafts** |
@@ -21,7 +23,7 @@ A static website that tracks how Polish financial law has evolved: public financ
 ## What it shows
 
 - **Overview:** KPIs, the latest key reform and what is coming next, a chart of amending acts per year by area, a heatmap of amendment intensity (acts × years, from 1989 onwards) and a filterable timeline of key reforms.
-- **Acts:** one research page per act, with:
+- **Acts:** a catalogue of all acts (search, area filter, sorting by amendments or latest change, activity sparklines) that opens one research page per act, with:
   - its *lineage*, i.e. the earlier acts that regulated the same area (e.g. the public finance acts of 1998 → 2005 → 2009);
   - the *original state* of the law;
   - a chart of amending acts per year, with the reforms marked;

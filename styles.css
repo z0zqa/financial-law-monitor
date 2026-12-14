@@ -598,3 +598,12 @@ a.chip:hover { border-color: var(--navy-2); color: var(--navy); background: var(
   .feature .lead-item .meta { flex-wrap: wrap; }
 }
 .kpi span, .kpi b, .kpi em { overflow-wrap: anywhere; }
+
+/* katalog ustaw */
+.law-index tbody tr[data-href] { cursor: pointer; }
+.law-index tbody tr[data-href]:hover td { background: var(--blue-soft); }
+.law-index td.t > a { font-size: 1rem; }
+.mon .law-index td.t .sub a { font-weight: 400; color: var(--navy-2); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--navy-2) 35%, transparent); }
+.law-index th.r, .law-index td.r { padding-right: 22px; }
+.law-index .spark { display: block; margin-top: 3px; }
+@media (max-width: 640px) { .law-index .spark { margin-top: 0; } }

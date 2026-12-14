@@ -515,14 +515,100 @@
   }
   const lawStatusClass = (st) => (/uchyl|wygas|utrat/i.test(st || "") ? "off" : /obowiąz|jednolit/i.test(st || "") ? "ok" : "");
 
+  /** Katalog ustaw: punkt wejścia do szczegółowego przeglądu wybranej ustawy. */
+  function viewLawIndex(opts = {}) {
+    const cats = [...byCategory().keys()];
+    const st = { q: opts.q || "", obszar: cats.includes(opts.obszar) ? opts.obszar : "", sort: ["nazwa", "nowelizacje", "zmiana", "wejscie"].includes(opts.sort) ? opts.sort : "" };
+    const live = {}; // dane z API Sejmu, uzupełniane po wczytaniu
+    app.innerHTML = `
+      <div class="page-head"><div>
+        <div class="eyebrow">Ustawy · ${LAWS.length} aktów w ${cats.length} obszarach</div>
+        <h1>Katalog ustaw</h1>
+        <p>Wybierz ustawę, aby otworzyć jej pełny przegląd: co się zmieniło od pierwotnego brzmienia, historię reform „było → jest”, strukturę i tekst przepisów, aktywność legislacyjną oraz wszystkie akty zmieniające.</p>
+      </div></div>
+      <div class="filters" id="li-cat" role="group" aria-label="Obszar" style="margin-bottom:12px"><button type="button" class="${st.obszar ? "" : "on"}" aria-pressed="${!st.obszar}" data-cat="">Wszystkie<span class="n">${LAWS.length}</span></button>${cats.map((c) => `<button type="button" class="${c === st.obszar ? "on" : ""}" aria-pressed="${c === st.obszar}" data-cat="${esc(c)}">${esc(c)}<span class="n">${LAWS.filter((l) => l.category === c).length}</span></button>`).join("")}</div>
+      <div class="toolbar">
+        <input type="search" id="li-q" placeholder="Szukaj ustawy po nazwie, np. VAT, obligacje, fundusze…" aria-label="Szukaj ustawy" value="${esc(st.q)}">
+        <select id="li-sort" aria-label="Sortowanie">
+          <option value="">Według obszaru</option><option value="nazwa">Nazwa A–Z</option><option value="nowelizacje">Najwięcej nowelizacji</option><option value="zmiana">Ostatnio zmieniane</option><option value="wejscie">Najnowsze ustawy</option>
+        </select>
+      </div>
+      <div class="mon"><div class="count" id="li-count"></div><div id="li-list"></div></div>`;
+    document.getElementById("li-sort").value = st.sort;
+
+    const spark = (counts) => {
+      const max = Math.max(1, ...counts), w = 4, gap = 1.5, h = 26;
+      return `<svg class="spark" viewBox="0 0 ${counts.length * (w + gap)} ${h}" width="${counts.length * (w + gap)}" height="${h}" aria-hidden="true">${counts.map((c, i) => `<rect x="${i * (w + gap)}" y="${h - Math.max(c ? 2 : 1, (c / max) * h)}" width="${w}" height="${Math.max(c ? 2 : 1, (c / max) * h)}" fill="${c ? "var(--navy-2)" : "var(--line-2)"}"/>`).join("")}</svg>`;
+    };
+    const SPARK_YEARS = 20;
+    const render = (quiet) => {
+      const q = fold(st.q);
+      let list = LAWS.filter((l) => (!st.obszar || l.category === st.obszar) && (!q || fold(`${l.name} ${l.short} ${l.current.title}`).includes(q)));
+      const key = {
+        nazwa: (a, b) => a.name.localeCompare(b.name, "pl"),
+        nowelizacje: (a, b) => ((live[b.id] || {}).total || 0) - ((live[a.id] || {}).total || 0),
+        zmiana: (a, b) => String((live[b.id] || {}).last || "").localeCompare(String((live[a.id] || {}).last || "")),
+        wejscie: (a, b) => b.current.inForce.localeCompare(a.current.inForce),
+      }[st.sort];
+      if (key) list = [...list].sort(key);
+      setQuery({ q: st.q, obszar: st.obszar, sort: st.sort });
+      document.getElementById("li-count").textContent = `${list.length} z ${LAWS.length} ustaw${st.sort === "nowelizacje" || st.sort === "zmiana" ? (Object.keys(live).length < LAWS.length ? " · wczytywanie danych z API Sejmu…" : "") : ""}`;
+      const out = document.getElementById("li-list");
+      (quiet ? (el, h) => { el.innerHTML = h; } : swap)(out, list.length ? `<table class="rtable law-index">
+        <thead><tr><th>Ustawa</th><th>Obszar</th><th>W życie od</th><th class="r">Nowelizacje</th><th>Aktywność ${THIS_YEAR - SPARK_YEARS + 1}–${THIS_YEAR}</th><th>Ostatni akt zmieniający</th><th>Status</th></tr></thead>
+        <tbody>${list.map((l) => {
+          const d = live[l.id];
+          const reforms = l.milestones.filter((m) => m.impact === "high").length;
+          return `<tr data-href="#/ustawa/${l.id}">
+            <td class="t"><a href="#/ustawa/${l.id}">${esc(l.name)}</a><span class="sub">${esc(l.current.ref)} · ${reforms} ${reforms === 1 ? "kluczowa reforma" : reforms < 5 && reforms > 1 ? "kluczowe reformy" : "kluczowych reform"} · <a href="#/slownik/${l.id}">przepisy i pojęcia</a></span></td>
+            <td data-l="Obszar">${esc(l.category)}</td>
+            <td class="num" data-l="W życie od">${fmtD(l.current.inForce)}</td>
+            <td class="r" data-l="Nowelizacje">${d ? `<b>${d.cur}</b>${d.total > d.cur ? `<span class="sub">łącznie ${d.total}</span>` : ""}` : `<span class="muted">…</span>`}</td>
+            <td data-l="Aktywność">${d ? spark(d.spark) : ""}</td>
+            <td class="num" data-l="Ostatni akt">${d && d.lastId ? `${esc(d.lastId.replace(/\//g, " "))}` : d ? "–" : `<span class="muted">…</span>`}</td>
+            <td data-l="Status">${d && d.status ? `<span class="status ${lawStatusClass(d.status)}">${esc(d.status)}</span>` : d ? "–" : `<span class="muted">…</span>`}</td>
+          </tr>`;
+        }).join("")}</tbody></table>` : `<p class="muted" style="padding:12px 0">Brak ustaw spełniających kryteria.</p>`);
+    };
+    // kliknięcie w dowolne miejsce wiersza otwiera ustawę (linki w wierszu działają normalnie)
+    document.getElementById("li-list").addEventListener("click", (e) => {
+      if (e.target.closest("a")) return;
+      const tr = e.target.closest("tr[data-href]");
+      if (tr) location.hash = tr.dataset.href;
+    });
+    bindFilter("li-cat", (c) => { st.obszar = c; render(); });
+    let raf;
+    document.getElementById("li-q").addEventListener("input", (e) => { st.q = e.target.value.trim(); cancelAnimationFrame(raf); raf = requestAnimationFrame(render); });
+    document.getElementById("li-sort").addEventListener("change", (e) => { st.sort = e.target.value; render(); });
+    render();
+    // dane na żywo: nowelizacje, ostatni akt zmieniający, status – dokładane bez animacji, raz na klatkę
+    let liveRaf;
+    const queueLive = () => { cancelAnimationFrame(liveRaf); liveRaf = requestAnimationFrame(() => render(true)); };
+    LAWS.forEach((l) => lawHistory(l).then((h) => {
+      if (!document.getElementById("li-list")) return;
+      const cur = h.find((x) => x.current) || {};
+      const all = h.flatMap((x) => x.amend || []);
+      const last = (cur.amend || [])[(cur.amend || []).length - 1];
+      live[l.id] = {
+        cur: (cur.amend || []).length, total: all.length,
+        last: last ? `${last.year}-${String(last.id.split("/")[2]).padStart(5, "0")}` : "", lastId: last ? last.id : "",
+        status: cur.act ? cur.act.status : "",
+        spark: Array.from({ length: SPARK_YEARS }, (_, i) => all.filter((a) => a.year === THIS_YEAR - SPARK_YEARS + 1 + i).length),
+      };
+      queueLive();
+    }).catch(() => { live[l.id] = { cur: 0, total: 0, spark: Array(SPARK_YEARS).fill(0) }; queueLive(); }));
+  }
+
   function viewLaw(id) {
-    const law = LAWS.find((l) => l.id === id) || LAWS[0];
+    const law = LAWS.find((l) => l.id === id);
+    if (!law) { history.replaceState(null, "", "#/ustawy"); return viewLawIndex({}); }
     const ms = sortedMilestones(law);
     const c = law.current;
     const lineage = [...law.lineage, { ...c, years: `od ${yearOf(c.inForce)}`, cur: true }];
     const toc = [["sec-summary", "Co się zmieniło"], ["sec-history", "Historia zmian"], ["sec-text", "Tekst ustawy"], ["sec-original", "Stan pierwotny"], ["sec-activity", "Aktywność legislacyjna"], ["sec-amend", "Akty zmieniające"]];
 
     app.innerHTML = `
+      <ol class="crumbs" aria-label="Ścieżka nawigacji"><li><a href="#/ustawy">Ustawy</a></li><li><a href="#/ustawy?obszar=${encodeURIComponent(law.category)}">${esc(law.category)}</a></li><li aria-current="page">${esc(law.name)}</li></ol>
       <div class="reader">
         <article class="doc">
           <header class="doc-header">
@@ -1069,32 +1155,7 @@
     });
   }
 
-  function viewMethod() {
-    app.innerHTML = `
-      <div class="page-head"><div>
-        <div class="eyebrow">Metodologia</div>
-        <h1>Źródła danych i ograniczenia</h1>
-      </div></div>
-      <article class="doc measure" style="max-width:none">
-       <div class="measure">
-        <h2>Warstwy danych</h2>
-        <p><b>1. Dane z API Sejmu (na żywo).</b> Dla każdej ustawy strona pobiera z <code>api.sejm.gov.pl/eli/acts/…</code> listę aktów zmieniających i tekstów jednolitych. Wykresy liczą akty zmieniające według roku ich ogłoszenia (z identyfikatora ELI, np. <code>DU/2023/1270</code>). Panel „Prace w Sejmie” korzysta z <code>/sejm/term${TERM}/processes</code> (te same dane co listy „Wniesione projekty ustaw” i „Wniesione projekty uchwał” na stronie Sejmu), dzieli je na projekty ustaw, projekty uchwał i pozostałe dokumenty, filtruje słowami kluczowymi z obszaru finansów, a wnioskodawcę ustala z tytułu projektu; przebieg prac pobiera z <code>/processes/{nr}</code> i pokazuje jako oś czasu: zdarzenia z tego samego dnia są w jednym węźle, ale każde zachowane osobno, a pod osią jest pełny rejestr wszystkich zdarzeń i podzdarzeń (skierowania, głosowania, sprawozdania) z dokumentami.</p>
-        <p><b>2. Opracowanie redakcyjne.</b> Stan pierwotny, kamienie milowe z porównaniem „było → jest” i podsumowania najważniejszych zmian zostały przygotowane ręcznie (plik <code>data/laws.js</code>). Mają charakter informacyjny i warto je weryfikować z tekstem w ISAP.</p>
-        <p><b>3. Baza wiedzy (zakładka „Słownik”).</b> Aktualne teksty ujednolicone ustaw (typ „U” w API, ten sam plik co w ISAP) są dzielone na działy, rozdziały i artykuły (<code>scripts/build_glossary.py</code>). Automatycznie wyodrębniane są definicje ustawowe („Ilekroć w ustawie jest mowa o…”, „Użyte w ustawie określenia oznaczają…”, „Przez … rozumie się…”). Dla ustawy o finansach publicznych dodano ręcznie opracowane objaśnienia kluczowych pojęć – brzmienie przepisu przy każdym pojęciu pochodzi wprost z tekstu ustawy. Wyszukiwarka rozumie odmianę wyrazów i proste synonimy (np. „gmina” → „jednostka samorządu terytorialnego”, „ulga” → „odliczenie”).</p>
-        <p><b>4. Literatura.</b> Publikacje naukowe w otwartym dostępie są dzielone na strony (z numeracją wydania drukowanego) wraz ze skorowidzem i strukturą rozdziałów (<code>scripts/build_literature.py</code>). Przy pojęciach pokazywane są krótkie cytaty z dokładnym przypisem i odnośnikiem do oryginału; każdy cytat jest automatycznie sprawdzany co do słowa z tekstem publikacji. Tekst nie jest modyfikowany ani streszczany. Obecnie: <i>Finansomania. Podstawy wiedzy o finansach</i>, wyd. 2 zm., Wydawnictwo UEP, Poznań 2025 (<a href="https://doi.org/10.18559/978-83-8211-289-4" target="_blank" rel="noopener">DOI 10.18559/978-83-8211-289-4</a>), licencja <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.pl" target="_blank" rel="noopener">CC BY-NC-ND 4.0</a> – przechowywany jest pełny tekst do wyszukiwania. Druga publikacja: <i>Giełda Papierów Wartościowych i rynek kapitałowy</i>, red. M. Kachniewski, B. Majewski, P. Wasilewski, FERK i FPAKE, Warszawa 2008 – bez wolnej licencji, dlatego w serwisie są tylko jej spis treści, hasła słownika z numerami stron i krótkie cytaty (prawo cytatu); stan prawny z 2008 r. jest przy każdym cytacie zaznaczony.</p>
-        <h2 style="margin-top:26px">Ograniczenia</h2>
-        <ul class="points">
-          <li>Jeden akt zmieniający może wprowadzać drobną poprawkę albo całą reformę – liczba nowelizacji mierzy <i>częstotliwość</i>, a nie <i>wagę</i> zmian. Wagę oddają oznaczenia reform (romby) i opisy.</li>
-          <li>Wiele zmian w prawie finansowym wchodzi „bokiem” – przez ustawy okołobudżetowe, specustawy (np. covidowe) czy bezpośrednio stosowane rozporządzenia UE.</li>
-          <li>Podręcznik opisuje stan prawny z chwili wydania i często upraszcza (np. art. 243 UFP) – tam, gdzie to istotne, przy cytacie jest uwaga redakcyjna.</li>
-          <li>Wzory matematyczne (np. reguła wydatkowa, art. 243 UFP) nie są czytelne po konwersji z PDF – w bazie wiedzy zastąpiono je odesłaniem do PDF.</li>
-          <li>Jeśli przeglądarka nie może połączyć się z API, strona korzysta z kopii <code>data/cache.json</code> (jeśli ją wygenerowano), a w ostateczności pokazuje samo opracowanie.</li>
-        </ul>
-        <h2 style="margin-top:26px">Jak dodać kolejną ustawę</h2>
-        <p>Dopisz obiekt do <code>data/laws.js</code> z identyfikatorem ELI (np. z zakładki „Dziennik Ustaw”) – wykres i lista nowelizacji pojawią się automatycznie.</p>
-       </div>
-      </article>`;
-  }
+
 
 
   // ---------- słownik pojęć / baza wiedzy ----------
@@ -1479,11 +1540,12 @@
     const opts = Object.fromEntries(new URLSearchParams(qs || ""));
     const [section, param, sub, arg] = h.split("/").map((x) => (x ? decodeURIComponent(x) : x));
     let active = "overview";
-    if (section === "ustawa" || section === "ustawy") { active = "laws"; viewLaw(param || LAWS[0].id); }
+    if (section === "ustawa" && param) { active = "laws"; viewLaw(param); }
+    else if (section === "ustawa" || section === "ustawy") { active = "laws"; viewLawIndex(opts); }
     else if (section === "slownik") { active = "glossary"; viewGlossary(param, sub, arg, opts); }
     else if (section === "sejm") { active = "sejm"; if (param === "proces" && sub) viewProcess(sub); else viewSejm(opts); }
     else if (section === "szukaj") { active = "search"; viewSearch(); }
-    else if (section === "metodologia") { active = "method"; viewMethod(); }
+    else if (section === "metodologia") { history.replaceState(null, "", "#/"); viewOverview({}); } // dawny adres – metodologia jest w README na GitHubie
     else viewOverview(opts);
     document.querySelectorAll(".tabs a").forEach((a) => { const on = a.dataset.route === active; a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     tooltip.hidden = true;
