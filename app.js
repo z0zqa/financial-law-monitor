@@ -642,6 +642,197 @@
     });
   }
 
+  // ---------- prawo UE ----------
+  let euData = null;
+  const loadEU = () => (euData = euData || fetch("data/eu.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  const eurlex = (celex) => `https://eur-lex.europa.eu/legal-content/PL/TXT/?uri=CELEX:${encodeURIComponent(celex)}`;
+  const eurlexProc = (proc) => { const m = /(\d{4})\/(\d{4})/.exec(proc || ""); return m ? `https://eur-lex.europa.eu/procedure/PL/${m[1]}_${+m[2]}` : ""; };
+  const lawShort = (id) => (LAWS.find((l) => l.id === id) || {}).short || id;
+  const euName = (a) => a.short || trunc(a.title.replace(/\s*\(Tekst mający znaczenie dla EOG\)\s*/i, ""), 90);
+  const EU_PHASES = [["com", "Wniosek KE"], ["opinion", "Opinie"], ["ep", "Parlament Europejski"], ["council", "Rada UE"], ["trilogue", "Trilog i porozumienie"], ["adopted", "Przyjęcie i publikacja"]];
+  const EU_STATUS = { pending: ["W toku", "pending"], adopted: ["Przyjęty", "ok"], withdrawn: ["Wycofany", "off"] };
+  const SVC = { FISMA: "rynek finansowy", TAXUD: "podatki", ECFIN: "finanse publiczne" };
+  const lastEvent = (p) => [...(p.events || [])].reverse().find((e) => e.phase !== "other") || (p.events || [])[p.events.length - 1];
+  const reached = (p) => {
+    const set = new Set((p.events || []).map((e) => e.phase));
+    if (p.status === "adopted") set.add("adopted");
+    return set;
+  };
+  function euSteps(p) {
+    const r = reached(p);
+    const lastIdx = Math.max(...EU_PHASES.map(([k], i) => (r.has(k) ? i : -1)));
+    return `<ol class="eu-steps" aria-label="Etapy procedury">${EU_PHASES.map(([k, n], i) => `<li class="${r.has(k) || i < lastIdx ? "done" : ""}${i === lastIdx && p.status === "pending" ? " now" : ""}">${n}</li>`).join("")}</ol>`;
+  }
+  function propItem(p, withSteps) {
+    const le = lastEvent(p);
+    const st = EU_STATUS[p.status];
+    return `<li><span class="d">${fmtD(p.date)}<br><span class="small">${esc(p.com || p.celex)}</span></span><div>
+      <div class="t"><a href="#/ue/wniosek/${encodeURIComponent(p.celex)}">${esc(trunc(p.title, 210))}</a></div>
+      <div class="m"><span class="status ${st[1]}">${st[0]}</span>${p.status === "adopted" && p.adopted ? `<span>${fmtD(p.adopted.date)}</span>` : le ? `<span>${esc(le.label)} · ${fmtD(le.date)}</span>` : ""}<span>${esc(SVC[p.svc] || p.svc)}</span>${p.laws.length ? `<span>w Polsce: ${p.laws.slice(0, 4).map((l) => `<a href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(", ")}</span>` : ""}</div>
+      ${withSteps ? euSteps(p) : ""}</div></li>`;
+  }
+
+  function viewEU(opts = {}) {
+    const st = { obszar: ["FISMA", "TAXUD"].includes(opts.obszar) ? opts.obszar : "", ustawa: LAWS.some((l) => l.id === opts.ustawa) ? opts.ustawa : "", q: opts.q || "", status: ["adopted", "all"].includes(opts.status) ? opts.status : "" };
+    app.innerHTML = `
+      <div class="page-head"><div>
+        <div class="eyebrow">Prawo UE</div>
+        <h1>Prawo Unii Europejskiej a polskie prawo finansowe</h1>
+        <p>Które dyrektywy i rozporządzenia UE stoją za zmianami polskich ustaw, co zmienia się w nich w Unii i jakie wnioski Komisji Europejskiej są w toku – zanim trafią do Sejmu. Dane: API Sejmu (akty UE wskazane przy każdej nowelizacji) i CELLAR, czyli baza EUR-Lex.</p>
+      </div></div>
+      <div id="eu-body"><div class="skeleton" style="height:420px"></div></div>`;
+    const body = document.getElementById("eu-body");
+    loadEU().then((eu) => {
+      if (!document.getElementById("eu-body")) return;
+      const tot = Object.values(eu.stats).reduce((s, y) => s + Object.values(y).reduce((a, v) => a + v[0], 0), 0);
+      const euN = Object.values(eu.stats).reduce((s, y) => s + Object.values(y).reduce((a, v) => a + v[1], 0), 0);
+      const pending = eu.proposals.filter((p) => p.status === "pending");
+      const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+      const adopted = eu.proposals.filter((p) => p.status === "adopted" && p.adopted && p.adopted.date >= yearAgo);
+      const deadlines = eu.acts.flatMap((a) => a.transp.filter((d) => d >= TODAY).map((d) => ({ d, a }))).sort((x, y) => x.d.localeCompare(y.d));
+      const lawShare = LAWS.map((l) => { const y = Object.values(eu.stats[l.id] || {}); const t = y.reduce((s, v) => s + v[0], 0), e = y.reduce((s, v) => s + v[1], 0); return { l, t, e, share: t ? e / t : 0 }; }).filter((x) => x.t).sort((a, b) => b.share - a.share);
+
+      body.innerHTML = `
+        <div class="kpis">
+          <div class="kpi"><span>Nowelizacje wykonujące prawo UE</span><b>${Math.round((100 * euN) / Math.max(tot, 1))}%<small>${euN} z ${tot}</small></b><em>${LAWS.length} ustaw, od ${eu.since} r.</em></div>
+          <div class="kpi"><span>Wnioski Komisji w toku</span><b>${pending.length}</b><em>rynek finansowy i podatki · od ${fmtD(eu.proposals.length ? eu.proposals[eu.proposals.length - 1].date : "")}</em></div>
+          <div class="kpi"><span>Projekty w Sejmie wykonujące prawo UE</span><b id="eu-k-sejm">…</b><em id="eu-k-sejm-sub">${TERM}. kadencja, obszar finansów</em></div>
+          <div class="kpi"><span>Najbliższy termin transpozycji</span><b>${deadlines[0] ? fmtD(deadlines[0].d) : "–"}</b><em>${deadlines[0] ? esc(trunc(euName(deadlines[0].a), 60)) : "brak w zestawie"}</em></div>
+        </div>
+
+        <div class="feature">
+          <section class="lead-item">
+            <div class="eyebrow">W toku w Unii Europejskiej</div>
+            <div class="panel-h" style="margin-top:6px"><div class="filters" id="eu-prop-f" role="group" aria-label="Obszar wniosków">
+              <button type="button" data-cat="" class="${st.obszar ? "" : "on"}" aria-pressed="${!st.obszar}">Wszystkie<span class="n">${pending.length}</span></button>
+              <button type="button" data-cat="FISMA" class="${st.obszar === "FISMA" ? "on" : ""}" aria-pressed="${st.obszar === "FISMA"}">Rynek finansowy<span class="n">${pending.filter((p) => p.svc === "FISMA").length}</span></button>
+              <button type="button" data-cat="TAXUD" class="${st.obszar === "TAXUD" ? "on" : ""}" aria-pressed="${st.obszar === "TAXUD"}">Podatki<span class="n">${pending.filter((p) => p.svc === "TAXUD").length}</span></button>
+            </div></div>
+            <p class="small muted" style="margin:-4px 0 6px">Wnioski Komisji Europejskiej, nad którymi pracują Parlament Europejski i Rada UE. Po przyjęciu dyrektywę trzeba wdrożyć ustawą – wtedy trafia do Sejmu.</p>
+            <ul class="feed" id="eu-prop"></ul>
+          </section>
+          <aside class="next">
+            <div class="panel-h"><h2>Terminy wdrożenia</h2></div>
+            ${deadlines.slice(0, 5).map(({ d, a }) => `<div class="next-item"><div class="when">${fmtD(d)} · <span class="status pending">termin transpozycji</span></div><div class="what"><a href="#/ue?q=${encodeURIComponent(a.celex)}#eu-acts">${esc(euName(a))}</a></div><div class="why">w Polsce: ${Object.keys(a.laws).slice(0, 4).map((l) => `<a href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(", ")}</div></div>`).join("") || `<p class="muted">Brak przyszłych terminów w zestawie.</p>`}
+            <div class="sub-h">Przyjęte w ostatnich 12 miesiącach</div>
+            <ul class="feed">${adopted.slice(0, 6).map((p) => `<li><span class="d">${fmtD(p.adopted.date)}</span><div class="x" style="margin:0"><a href="#/ue/wniosek/${encodeURIComponent(p.celex)}">${esc(trunc(p.title, 120))}</a></div></li>`).join("") || `<li class="muted">Brak.</li>`}</ul>
+          </aside>
+        </div>
+
+        <div class="grid-main">
+          <section class="card">
+            <div class="panel-h"><h2>Projekty w Sejmie wykonujące prawo UE</h2><span class="aside"><a href="#/sejm?zakres=ue">wszystkie w Pracach w Sejmie →</a></span></div>
+            <div id="eu-sejm"><p class="muted small">Ładowanie z API Sejmu…</p></div>
+          </section>
+          <section class="card">
+            <div class="panel-h"><h2>Wpływ UE na ustawy</h2><span class="aside">nowelizacje od ${eu.since} r.</span></div>
+            <ul class="eu-bars">${lawShare.map((x) => `<li><a href="#/ue?ustawa=${x.l.id}#eu-acts">${esc(x.l.short)}</a><span class="bar" role="img" aria-label="${Math.round(100 * x.share)}% nowelizacji wykonuje prawo UE"><i style="width:${(100 * x.share).toFixed(1)}%"></i></span><span class="v">${Math.round(100 * x.share)}%<small>${x.e}/${x.t}</small></span></li>`).join("")}</ul>
+            <p class="small muted">Udział aktów zmieniających, przy których Dziennik Ustaw wskazuje wdrażany lub wykonywany akt UE.</p>
+          </section>
+        </div>
+
+        <section class="card" id="eu-acts">
+          <div class="panel-h"><h2>Akty UE kształtujące polskie prawo finansowe</h2><span class="aside" id="eu-acts-n"></span></div>
+          <div class="toolbar">
+            <input id="eu-q" type="search" placeholder="Szukaj: MiFID, VAT, 2014/65, CELEX…" aria-label="Szukaj aktu UE" value="${esc(st.q)}">
+            <select id="eu-law" aria-label="Ustawa"><option value="">Wszystkie ustawy</option>${LAWS.map((l) => `<option value="${l.id}" ${l.id === st.ustawa ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select>
+          </div>
+          <div id="eu-acts-list"></div>
+        </section>
+        <p class="small muted">Dane UE pobrane ${fmtD(eu.generated)} skryptem <code>scripts/build_eu.py</code>. Pominięto akty UE powoływane w nowelizacjach przy okazji (np. RODO, ogólne zasady pomocy publicznej). Wiążące są teksty w Dzienniku Urzędowym UE i Dzienniku Ustaw.</p>`;
+
+      // wnioski w toku
+      const drawProps = () => swap(document.getElementById("eu-prop"), pending.filter((p) => !st.obszar || p.svc === st.obszar).slice(0, 8).map((p) => propItem(p, true)).join("") || `<li class="muted">Brak wniosków.</li>`);
+      bindFilter("eu-prop-f", (c) => { st.obszar = c; setQuery({ obszar: st.obszar, ustawa: st.ustawa, q: st.q }); drawProps(); });
+      drawProps();
+
+      // akty UE
+      const listEl = document.getElementById("eu-acts-list");
+      let showAll = false;
+      const drawActs = () => {
+        const q = fold(st.q.trim());
+        const list = eu.acts.filter((a) => (!st.ustawa || a.laws[st.ustawa]) && (!q || fold(`${a.short} ${a.title} ${a.celex}`).includes(q)))
+          .sort((a, b) => (st.ustawa ? b.laws[st.ustawa] - a.laws[st.ustawa] : 0) || b.pl.length - a.pl.length);
+        document.getElementById("eu-acts-n").textContent = `${list.length} z ${eu.acts.length}`;
+        const rows = showAll ? list : list.slice(0, 25);
+        swap(listEl, list.length ? `<table class="rtable eu-table"><thead><tr><th>Akt UE</th><th>Polskie ustawy</th><th class="r">Wdrożenia w PL</th><th class="r">Zmiany w UE</th></tr></thead><tbody>
+          ${rows.map((a) => { const am = a.amendedBy || []; const lastPl = a.pl[a.pl.length - 1]; return `<tr>
+            <td class="t"><button type="button" class="linkish" data-eu="${esc(a.celex)}" aria-expanded="false">${esc(euName(a))}</button><span class="sub">${a.type} ${esc(a.celex.slice(1, 5))}/${esc(String(+a.celex.slice(6)))} · <a href="${eurlex(a.celex)}" target="_blank" rel="noopener">EUR-Lex ↗</a>${a.inForce === false ? ` · <span class="status off">nie obowiązuje</span>` : ""}${a.short ? `<br>${esc(trunc(a.title, 140))}` : ""}</span></td>
+            <td data-l="Ustawy">${Object.keys(a.laws).slice(0, 5).map((l) => `<a class="chip" href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(" ")}${Object.keys(a.laws).length > 5 ? ` <span class="muted small">+${Object.keys(a.laws).length - 5}</span>` : ""}</td>
+            <td class="num r" data-l="Wdrożenia w PL">${a.pl.length}<span class="sub">ostatnio ${lastPl ? lastPl.date.slice(0, 4) : "–"}</span></td>
+            <td class="num r" data-l="Zmiany w UE">${am.length}<span class="sub">${am.length ? `ostatnio ${am[am.length - 1].date.slice(0, 4)}` : "od 2015"}</span></td></tr>`; }).join("")}
+          </tbody></table>${!showAll && list.length > rows.length ? `<p><button type="button" class="btn" id="eu-more">Pokaż wszystkie (${list.length})</button></p>` : ""}` : `<p class="muted">Brak aktów spełniających kryteria.</p>`);
+        const mb = document.getElementById("eu-more");
+        if (mb) mb.addEventListener("click", () => { showAll = true; drawActs(); });
+      };
+      listEl.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-eu]");
+        if (!b) return;
+        const tr = b.closest("tr"), next = tr.nextElementSibling;
+        if (next && next.classList.contains("stages-row")) { next.remove(); b.setAttribute("aria-expanded", "false"); return; }
+        b.setAttribute("aria-expanded", "true");
+        const a = eu.acts.find((x) => x.celex === b.dataset.eu);
+        const pl = [...a.pl].reverse().filter((p) => !st.ustawa || p.laws.includes(st.ustawa));
+        tr.insertAdjacentHTML("afterend", `<tr class="stages-row"><td colspan="4"><div class="eu-detail">
+          <div><div class="sub-h">Wdrożenie w Polsce (${pl.length})</div><ul class="feed">${pl.slice(0, 12).map((p) => `<li><span class="d">${fmtD(p.date)}</span><div><div class="x" style="margin:0"><a href="${eliText(p.eli, "pdf")}" target="_blank" rel="noopener">${esc(p.title)}</a></div><div class="m">zmienia: ${p.laws.map((l) => `<a href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(", ")}</div></div></li>`).join("")}</ul>${pl.length > 12 ? `<p class="small muted">… i ${pl.length - 12} wcześniejszych</p>` : ""}</div>
+          <div><div class="sub-h">Zmiany aktu w UE od 2015 r. (${(a.amendedBy || []).length})</div>${(a.amendedBy || []).length ? `<ul class="feed">${[...a.amendedBy].reverse().slice(0, 10).map((m) => `<li><span class="d">${fmtD(m.date)}</span><div class="x" style="margin:0"><a href="${eurlex(m.celex)}" target="_blank" rel="noopener">${esc(trunc(m.title || m.celex, 160))}</a></div></li>`).join("")}</ul>` : `<p class="muted small">Brak zmian od 2015 r.</p>`}
+          ${a.transp.length ? `<p class="small">Terminy transpozycji: ${a.transp.map(fmtD).join(", ")}</p>` : ""}
+          ${eu.proposals.some((p) => p.status === "pending" && p.amends.some((t) => t.celex === a.celex)) ? `<div class="sub-h">Wnioski w toku, które go zmienią</div><ul class="feed">${eu.proposals.filter((p) => p.status === "pending" && p.amends.some((t) => t.celex === a.celex)).map((p) => propItem(p, false)).join("")}</ul>` : ""}</div>
+        </div></td></tr>`);
+      });
+      let raf;
+      document.getElementById("eu-q").addEventListener("input", (e) => { st.q = e.target.value; showAll = false; setQuery({ obszar: st.obszar, ustawa: st.ustawa, q: st.q.trim() }); cancelAnimationFrame(raf); raf = requestAnimationFrame(drawActs); });
+      document.getElementById("eu-law").addEventListener("change", (e) => { st.ustawa = e.target.value; showAll = false; setQuery({ obszar: st.obszar, ustawa: st.ustawa, q: st.q.trim() }); drawActs(); });
+      drawActs();
+      if (st.ustawa || st.q) document.getElementById("eu-acts").scrollIntoView({ block: "start", behavior: "instant" });
+
+      // projekty w Sejmie (na żywo)
+      const cats = window.PROCESS_CATEGORIES || [];
+      getJSON(`/sejm/term${TERM}/processes?limit=5000`).then((procs) => {
+        const el = document.getElementById("eu-sejm");
+        if (!el) return;
+        const list = (procs || []).filter((p) => p.UE === "ENFORCEMENT" && (cats.some((c) => c.re.test(p.title || "")) || invScope(p))).sort((a, b) => String(b.changeDate || "").localeCompare(String(a.changeDate || "")));
+        const open = list.filter((p) => p.passed !== true && !p.ELI);
+        document.getElementById("eu-k-sejm").textContent = open.length;
+        document.getElementById("eu-k-sejm-sub").textContent = `w toku · z ${list.length} w ${TERM}. kadencji`;
+        el.innerHTML = list.length ? `<ul class="feed">${list.slice(0, 7).map((p) => { const s = p.ELI ? ["Ogłoszony w Dz.U.", "ok"] : p.passed === true ? ["Uchwalony", "ok"] : ["W toku", "pending"]; return `<li><span class="d">${fmtD(p.changeDate || p.processStartDate)}<br><span class="small">druk ${esc(p.number)}</span></span><div><div class="t"><a href="#/sejm/proces/${encodeURIComponent(p.number)}">${esc(p.title)}</a></div><div class="m"><span class="status ${s[1]}">${s[0]}</span>${p.ELI ? `<a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : ""}</div></div></li>`; }).join("")}</ul>` : `<p class="muted">Brak projektów.</p>`;
+      }).catch(() => { const el = document.getElementById("eu-sejm"); if (el) el.innerHTML = offlineNote(); document.getElementById("eu-k-sejm").textContent = "–"; });
+    }).catch(() => { body.innerHTML = `<p class="muted">Nie udało się wczytać danych UE (data/eu.json).</p>`; });
+  }
+
+  function viewEUProposal(celex) {
+    app.innerHTML = `<div class="skeleton" style="height:300px"></div>`;
+    loadEU().then((eu) => {
+      const p = eu.proposals.find((x) => x.celex === celex);
+      if (!p) { history.replaceState(null, "", "#/ue"); return viewEU({}); }
+      const st = EU_STATUS[p.status];
+      const procUrl = eurlexProc(p.procedure);
+      const evs = [...p.events].reverse();
+      app.innerHTML = `
+        <ol class="crumbs" aria-label="Ścieżka nawigacji"><li><a href="#/ue">Prawo UE</a></li><li><a href="#/ue?obszar=${p.svc}">${esc(SVC[p.svc] || p.svc)}</a></li><li aria-current="page">${esc(p.com || p.celex)}</li></ol>
+        <div class="page-head"><div>
+          <div class="eyebrow">Wniosek Komisji Europejskiej · ${esc(p.kind)}</div>
+          <h1 style="font-size:1.5rem">${esc(p.title)}</h1>
+          <p>${esc(p.com || "")}${p.procedure ? ` · procedura ${esc(p.procedure)}` : ""} · przedstawiony ${fmtD(p.date)} · <span class="status ${st[1]}">${st[0]}</span>${p.adopted ? ` · przyjęty akt: <a href="${eurlex(p.adopted.celex)}" target="_blank" rel="noopener">${esc(p.adopted.celex)} ↗</a> (${fmtD(p.adopted.date)})` : ""}</p>
+        </div></div>
+        <section class="card">
+          <div class="panel-h"><h2>Etap procedury</h2><span class="aside">${procUrl ? `<a href="${procUrl}" target="_blank" rel="noopener">przebieg w EUR-Lex ↗</a> · ` : ""}<a href="${eurlex(p.celex)}" target="_blank" rel="noopener">tekst wniosku ↗</a></span></div>
+          ${euSteps(p)}
+          <ol class="timeline eu-events">${evs.map((e) => `<li class="tl-item"><div class="tl-date">${fmtD(e.date)}</div><div class="tl-title" style="font-weight:500">${esc(e.label)}</div></li>`).join("") || `<li class="muted">Brak zdarzeń w bazie CELLAR.</li>`}</ol>
+        </section>
+        <div class="grid-main">
+          <section class="card">
+            <div class="panel-h"><h2>Zmienia akty UE</h2></div>
+            ${p.amends.length ? `<ul class="feed">${p.amends.map((t) => { const a = eu.acts.find((x) => x.celex === t.celex); return `<li><span class="d">${esc(t.celex)}</span><div><div class="t"><a href="${a ? `#/ue?q=${encodeURIComponent(t.celex)}` : eurlex(t.celex)}"${a ? "" : ' target="_blank" rel="noopener"'}>${esc(a ? euName(a) : trunc(t.name || t.celex, 140))}</a></div>${a ? `<div class="m">w Polsce: ${Object.keys(a.laws).slice(0, 5).map((l) => `<a href="#/ustawa/${l}">${esc(lawShort(l))}</a>`).join(", ")}</div>` : ""}</div></li>`; }).join("")}</ul>` : `<p class="muted">Nowy akt – nie zmienia istniejących aktów UE.</p>`}
+          </section>
+          <section class="card">
+            <div class="panel-h"><h2>Może zmienić w Polsce</h2></div>
+            ${p.laws.length ? `<ul class="feed">${p.laws.map((l) => { const law = LAWS.find((x) => x.id === l); return `<li><span class="d"><a href="#/ustawa/${l}">${esc(law.short)}</a></span><div class="x" style="margin:0">${esc(law.name)}</div></li>`; }).join("")}</ul><p class="small muted">Ustawy, którymi Polska wdrażała akty UE zmieniane tym wnioskiem.</p>` : `<p class="muted">Brak powiązania z ustawami w zestawie – sprawdź treść wniosku.</p>`}
+          </section>
+        </div>`;
+    }).catch(() => { app.innerHTML = `<p class="muted">Nie udało się wczytać danych UE.</p>`; });
+  }
+
   /** Katalog ustaw: punkt wejścia do szczegółowego przeglądu wybranej ustawy. */
   function viewLawIndex(opts = {}) {
     const cats = [...byCategory().keys()];
@@ -808,6 +999,7 @@
             <div class="side-h">Genealogia regulacji</div>
             <ol class="lineage-v">${lineage.map((a) => `<li class="${a.cur ? "current" : ""}"><b>${esc(a.years)}</b>${esc(a.title)}<div class="muted small">${esc(a.ref)}</div></li>`).join("")}</ol>
           </div>
+          <div class="side-sec" id="law-eu" hidden></div>
           <div class="side-sec collapsible-mobile">
             <details><summary>Inne ustawy (${LAWS.length})</summary>${lawList(law.id)}</details>
           </div>
@@ -817,6 +1009,19 @@
     renderLawData(law, ms);
     renderLawLit(law);
     renderLawStructure(law);
+    loadEU().then((eu) => {
+      const el = document.getElementById("law-eu");
+      if (!el) return;
+      const acts = eu.acts.filter((x) => x.laws[law.id]).sort((x, y) => y.laws[law.id] - x.laws[law.id]);
+      const y = Object.values(eu.stats[law.id] || {}), t = y.reduce((s, v) => s + v[0], 0), e = y.reduce((s, v) => s + v[1], 0);
+      if (!acts.length) return;
+      const pend = eu.proposals.filter((p) => p.status === "pending" && p.laws.includes(law.id)).length;
+      el.hidden = false;
+      el.innerHTML = `<div class="side-h">Źródła w prawie UE</div>
+        <p class="small" style="margin:0 0 6px">${e} z ${t} nowelizacji od ${eu.since} r. wykonuje prawo UE${pend ? ` · <a href="#/ue">${pend} ${pend === 1 ? "wniosek" : [2, 3, 4].includes(pend % 10) && ![12, 13, 14].includes(pend % 100) ? "wnioski" : "wniosków"} w toku w UE</a>` : ""}.</p>
+        <ul class="toc">${acts.slice(0, 6).map((x) => `<li><a href="#/ue?ustawa=${law.id}&q=${encodeURIComponent(x.celex)}">${esc(euName(x))}</a></li>`).join("")}</ul>
+        <p class="small" style="margin:6px 0 0"><a href="#/ue?ustawa=${law.id}">Wszystkie akty UE (${acts.length}) →</a></p>`;
+    }).catch(() => {});
   }
 
   /** Struktura ustawy z bazy wiedzy: działy/rozdziały z zakresami artykułów prowadzącymi do tekstu. */
@@ -1153,7 +1358,7 @@
       <div class="stages" id="stages"></div>
       <div class="toolbar">
         <input type="search" id="proc-q" placeholder="Filtruj po tytule lub numerze druku, np. VAT, KSeF, budżet…" aria-label="Filtruj procesy">
-        <select id="proc-scope" aria-label="Zakres"><option value="">Wszystkie finansowe</option><option value="inwestor">Istotne dla inwestora</option><option value="podatki">Podatki dochodowe (dochody kapitałowe)</option></select>
+        <select id="proc-scope" aria-label="Zakres"><option value="">Wszystkie finansowe</option><option value="inwestor">Istotne dla inwestora</option><option value="podatki">Podatki dochodowe (dochody kapitałowe)</option><option value="ue">Wykonuje prawo UE</option></select>
         <select id="proc-cat" aria-label="Obszar"><option value="">Wszystkie obszary</option>${window.PROCESS_CATEGORIES.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
         <select id="proc-init" aria-label="Wnioskodawca"><option value="">Wszyscy wnioskodawcy</option>${INITIATORS.map(([, n]) => `<option>${esc(n)}</option>`).join("")}<option>Inny</option></select>
         <select id="proc-status" aria-label="Etap"><option value="">Wszystkie etapy</option><option value="open">W toku</option><option value="passed">Uchwalone</option><option value="published">Ogłoszone w Dz.U.</option></select>
@@ -1204,7 +1409,7 @@
         .filter((p) => !q || (p.title || "").toLowerCase().includes(q) || String(p.number).includes(q))
         .filter((p) => !cat || p.cat.id === cat)
         .filter((p) => !ini || p.init === ini)
-        .filter((p) => !scope || (scope === "inwestor" ? p.scope === "core" : p.scope === "tax"))
+        .filter((p) => !scope || (scope === "ue" ? p.UE === "ENFORCEMENT" : scope === "inwestor" ? p.scope === "core" : p.scope === "tax"))
         .filter((p) => !st || p.stage === st)
         .sort((a, b) => key(b).localeCompare(key(a)));
       document.getElementById("proc-count").textContent = `${list.length} z ${pool.length} (${PROC_TYPES.find((x) => x.id === typ).name.toLowerCase()} w obszarze finansów; łącznie ${procs.length} procesów w kadencji)${list.length > 150 ? " · pokazano 150 – zawęź filtry" : ""}`;
@@ -1213,7 +1418,7 @@
         ${list.slice(0, 150).map((p) => `<tr>
           <td class="num" data-l="Data">${fmtD(sort === "start" ? p.processStartDate || p.documentDate : p.changeDate || p.processStartDate)}</td>
           <td class="num" data-l="Druk"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/druk.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.number)}</a></td>
-          <td class="t"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.title)}</a><span class="sub">${esc(p.documentType || "")}${sort === "start" ? (p.changeDate ? ` · ostatnia zmiana ${fmtD(p.changeDate)}` : "") : ` · wpłynął ${fmtD(p.processStartDate || p.documentDate)}`}${p.urgencyStatus && p.urgencyStatus !== "NORMAL" ? ` · <span class="status pending">pilny</span>` : ""}${p.UE === "YES" ? " · wykonanie prawa UE" : ""}${p.ELI ? ` · <a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : ""}</span></td>
+          <td class="t"><a href="https://www.sejm.gov.pl/Sejm${TERM}.nsf/PrzebiegProc.xsp?nr=${encodeURIComponent(p.number)}" target="_blank" rel="noopener">${esc(p.title)}</a><span class="sub">${esc(p.documentType || "")}${sort === "start" ? (p.changeDate ? ` · ostatnia zmiana ${fmtD(p.changeDate)}` : "") : ` · wpłynął ${fmtD(p.processStartDate || p.documentDate)}`}${p.urgencyStatus && p.urgencyStatus !== "NORMAL" ? ` · <span class="status pending">pilny</span>` : ""}${p.UE === "ENFORCEMENT" ? ` · <a href="#/ue">wykonuje prawo UE</a>` : ""}${p.ELI ? ` · <a href="${eliText(p.ELI, "pdf")}" target="_blank" rel="noopener">${esc(p.displayAddress || p.ELI)} ↗</a>` : ""}</span></td>
           <td data-l="Wnioskodawca">${esc(p.init)}</td>
           <td data-l="Obszar">${esc(p.cat.name)}</td>
           <td data-l="Etap" style="white-space:nowrap"><span class="status ${STAGE[p.stage][1]}">${STAGE[p.stage][0]}</span></td>
@@ -1674,6 +1879,7 @@
     else if (section === "ustawa" || section === "ustawy") { active = "laws"; viewLawIndex(opts); }
     else if (section === "slownik") { active = "glossary"; viewGlossary(param, sub, arg, opts); }
     else if (section === "inwestor") { active = "investor"; viewInvestor(opts); }
+    else if (section === "ue") { active = "eu"; if (param === "wniosek" && sub) viewEUProposal(sub); else viewEU(opts); }
     else if (section === "sejm") { active = "sejm"; if (param === "proces" && sub) viewProcess(sub); else viewSejm(opts); }
     else if (section === "szukaj") { active = "search"; viewSearch(); }
     else if (section === "metodologia") { history.replaceState(null, "", "#/"); viewOverview({}); } // dawny adres – metodologia jest w README na GitHubie
