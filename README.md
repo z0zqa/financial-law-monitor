@@ -2,8 +2,6 @@
 
 *Polska wersja: [README.pl.md](README.pl.md)*
 
-**Live site:** https://z0zqa.github.io/sejm/
-
 A static website that tracks how Polish financial law has evolved: public finance, taxation, the financial market and the capital market. It shows each act from its original wording through every amendment to the version in force today. It uses official data from the [Polish Sejm API](https://api.sejm.gov.pl) (ELI / ISAP) together with an editorial layer that explains what actually changed. The interface is in Polish.
 
 ![A tour of the app: the overview dashboard with legislative activity by area, an act page with its change history, the investor view, a search across all acts, an article of the Public Finance Act, the EU law view with a Commission proposal, the Sejm monitoring table and the interactive timeline of a bill](docs/tour.gif)
